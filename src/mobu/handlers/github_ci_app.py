@@ -40,7 +40,8 @@ async def post_webhook(
     """Process GitHub webhook events for the mobu CI GitHubApp.
 
     Rejects webhooks from organizations that are not explicitly allowed via the
-    mobu config. This should be exposed via a Gafaelfawr anonymous ingress.
+    mobu config and pull requests from other repositories. This should be
+    exposed via a Gafaelfawr anonymous ingress.
     """
     if config.github_ci_app is None:
         raise RuntimeError("GitHub CI app configuration is missing")
@@ -69,6 +70,27 @@ async def post_webhook(
     # identifies the webhook request in GitHub's API and UI for
     # diagnostics
     context.rebind_logger(github_app="ci", github_delivery=event.delivery_id)
+
+    # Don't run for PRs from forks
+    if event.event == "pull_request":
+        head = event.data.get("pull_request", {}).get("head", {})
+
+        # Some `pull_request` events may have a `null` repo value
+        head_repo_id = (head.get("repo") or {}).get("id")
+        base_repo_id = event.data.get("repository", {}).get("id")
+        if head_repo_id != base_repo_id:
+            context.logger.info(
+                "Rejecting pull request from another repository",
+                head_repo_id=head_repo_id,
+                base_repo_id=base_repo_id,
+            )
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    "Mobu CI only accepts pull requests from the base repo."
+                ),
+            )
+
     context.logger.info("Received GitHub webhook", payload=event.data)
     # Give GitHub some time to reach internal consistency.
     await asyncio.sleep(GITHUB_WEBHOOK_WAIT_SECONDS)
@@ -88,6 +110,11 @@ async def handle_pull_request_opened(
     )
     em = GitHubPullRequestEventModel.model_validate(event.data)
 
+    # We never want to run notebooks from PRs from forks, so we intentionally
+    # checkout the base repo and use a sha from the head. If the PR is from a
+    # fork, then the git checkout will fail.
+    # We explicitly check for this before we even dispatch this event, but this
+    # is yet another safeguard.
     await ci_manager.enqueue(
         installation_id=em.installation.id,
         repo_name=em.repository.name,

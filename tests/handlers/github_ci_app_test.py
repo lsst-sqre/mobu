@@ -27,6 +27,7 @@ def webhook_request(
     owner: str = "org1",
     repo: str = "repo1",
     sha: str = "abc123",
+    head_repo_id: int = 804427678,
 ) -> GitHubRequest:
     """Build a GitHub webhook request and headers with the right hash."""
     data_path = TEST_DATA_DIR / "github_webhooks"
@@ -36,8 +37,8 @@ def webhook_request(
         repo=repo,
         sha=sha,
         installation_id=123,
+        head_repo_id=head_repo_id,
     )
-
     # https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries#python-example
     hash_object = hmac.new(
         TEST_GITHUB_CI_APP_SECRET.encode(),
@@ -91,6 +92,29 @@ async def test_unacceptable_org(
         CiManager,
         "enqueue",
     )
+    response = await anon_client.post(
+        "/mobu/github/ci/webhook",
+        headers=request.headers,
+        content=request.payload,
+    )
+
+    assert response.status_code == 403
+    assert not mock_func.called
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("_enable_github_ci_app")
+@pytest.mark.parametrize("action", ["opened", "synchronize"])
+async def test_unacceptable_head_repository(
+    anon_client: AsyncClient,
+    mocker: MockerFixture,
+    action: str,
+) -> None:
+    request = webhook_request(
+        event="pull_request", action=action, head_repo_id=123456
+    )
+    mock_func = mocker.patch.object(CiManager, "enqueue")
+
     response = await anon_client.post(
         "/mobu/github/ci/webhook",
         headers=request.headers,

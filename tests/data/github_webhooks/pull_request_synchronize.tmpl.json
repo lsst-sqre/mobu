@@ -86,7 +86,7 @@
         "site_admin": false
       },
       "repo": {
-        "id": 804427678,
+        "id": $head_repo_id,
         "node_id": "R_kgDOL_KXng",
         "name": "$repo",
         "full_name": "$owner/$repo",
