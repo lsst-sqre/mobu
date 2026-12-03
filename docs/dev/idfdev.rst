@@ -25,8 +25,8 @@ You can run mobu locally while having all of the actual business run against ser
       cat <<-'END' >"$config_path"
           logLevel: debug
           githubRefreshApp:
-            acceptedGithubOrgs:
-            - lsst-sqre
+            acceptedGithubRepos:
+            - lsst-sqre/some-repo
           githubCiApp:
             users:
               - username: bot-mobu-ci-local-1
@@ -36,8 +36,8 @@ You can run mobu locally while having all of the actual business run against ser
               - "exec:portal"
               - "read:image"
               - "read:tap"
-            acceptedGithubOrgs:
-              - lsst-sqre
+            acceptedGithubRepos:
+              - lsst-sqre/some-repo
           autostart:
             - name: "my-test"
               count: 1

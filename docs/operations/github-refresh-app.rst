@@ -38,11 +38,11 @@ In :samp:`applications/mobu/values-{env}.yaml`, add a ``config.githubRefreshApp`
 
    config:
      githubRefreshApp:
-       acceptedGithubOrgs:
-         - lsst-sqre
+       acceptedGithubRepos:
+         - lsst-sqre/some-repo
 
 All of these items are required.
 
-``acceptedGithubOrgs``
-    A list of GitHub organizations from which this instance of Mobu will accept webhook requests.
-    Webhook requests from any orgs not in this list will get a ``403`` response.
+``acceptedGithubRepos``
+    A list of fully qualified GitHub repository names (in ``owner/repo`` format) from which this instance of Mobu will accept webhook requests.
+    Webhook requests from any repositories not in this list will get a ``403`` response.

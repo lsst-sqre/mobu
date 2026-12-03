@@ -25,6 +25,7 @@ from safir.testing.sentry import (
 from safir.testing.slack import MockSlackWebhook, mock_slack_webhook
 
 from mobu import main
+from mobu.config import Config
 from mobu.dependencies.config import config_dependency
 from mobu.dependencies.context import context_dependency
 from mobu.events import Events
@@ -58,89 +59,58 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
-@pytest.fixture(autouse=True)
-def _configure(
-    mock_gafaelfawr: MockGafaelfawr, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@pytest.fixture(autouse=True, params=["base"])
+def config(
+    data: Data,
+    mock_gafaelfawr: MockGafaelfawr,
+    monkeypatch: pytest.MonkeyPatch,
+    request: pytest.FixtureRequest,
+) -> Config:
     """Set minimal configuration settings.
 
     Create a Gafaelfawr admin token and add it to the configuration.
+    Set github integration secrets, which will be ignored unless the github
+    integrations are enabled in the specified file.
 
     This is an autouse fixture, so it will ensure that each test gets the
     minimal test configuration and a unique admin token that is replaced after
     the test runs.
+
+    The config file to load is indirectly parametrized, so individual tests can
+    load a different config file with a decorator like:
+
+    .. code-block:: python
+
+       @pytest.mark.parametrize("config", ["github_ci_app"], indirect=True)
+       def test_something() -> None:
+           pass
+
     """
     token = mock_gafaelfawr.create_token(
         "bot-mobu", scopes=["admin:token", "admin:userinfo"]
     )
     monkeypatch.setenv("MOBU_GAFAELFAWR_TOKEN", token)
-    config_dependency.set_path(config_path("base"))
 
-
-@pytest.fixture
-def test_filesystem() -> Iterator[Path]:
-    with TemporaryDirectory() as td:
-        yield Path(td)
-
-
-@pytest.fixture
-def _enable_github_ci_app(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> Iterator[None]:
-    """Enable the GitHub CI app functionality."""
-    monkeypatch.setenv("MOBU_GITHUB_CI_APP_ID", "1")
     monkeypatch.setenv(
         "MOBU_GITHUB_CI_APP_WEBHOOK_SECRET", TEST_GITHUB_CI_APP_SECRET
     )
     monkeypatch.setenv(
         "MOBU_GITHUB_CI_APP_PRIVATE_KEY", TEST_GITHUB_CI_APP_PRIVATE_KEY
     )
-    config_dependency.set_path(config_path("github_ci_app"))
-
-    yield
-
-    config_dependency.set_path(config_path("base"))
-
-
-@pytest.fixture
-def _disable_file_logging() -> None:
-    """Disable monkey file logging."""
-    config_dependency.set_path(config_path("base_no_file_logging"))
-
-
-@pytest.fixture
-def _multi_replica_0(respx_mock: respx.Router) -> None:
-    """Set config for multi-instance."""
-    config_dependency.set_path(config_path("multi_replica_0"))
-
-
-@pytest.fixture
-def _multi_replica_1(respx_mock: respx.Router) -> None:
-    """Set config for multi-instance."""
-    config_dependency.set_path(config_path("multi_replica_1"))
-
-
-@pytest.fixture
-def _multi_replica_2(respx_mock: respx.Router) -> None:
-    """Set config for multi-instance."""
-    config_dependency.set_path(config_path("multi_replica_2"))
-
-
-@pytest.fixture
-def _enable_github_refresh_app(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> Iterator[None]:
-    """Enable the GitHub refresh app functionality."""
-    monkeypatch.setenv("MOBU_GITHUB_REFRESH_APP_ID", "1")
     monkeypatch.setenv(
         "MOBU_GITHUB_REFRESH_APP_WEBHOOK_SECRET",
         TEST_GITHUB_REFRESH_APP_SECRET,
     )
-    config_dependency.set_path(config_path("github_refresh_app"))
 
-    yield
+    config_path = data.path(f"config/{request.param}.yaml")
+    config_dependency.set_path(config_path)
+    return config_dependency.config
 
-    config_dependency.set_path(config_path("base"))
+
+@pytest.fixture
+def test_filesystem() -> Iterator[Path]:
+    with TemporaryDirectory() as td:
+        yield Path(td)
 
 
 @pytest_asyncio.fixture

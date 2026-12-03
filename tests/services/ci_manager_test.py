@@ -94,7 +94,6 @@ async def setup_and_run_jobs(
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_enable_github_ci_app")
 async def test_stops_on_empty_queue(events: Events) -> None:
     ci_manager = create_ci_manager(events)
     await ci_manager.start()
@@ -122,7 +121,6 @@ async def test_stops_on_empty_queue(events: Events) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_enable_github_ci_app")
 async def test_no_changed_files(
     github_mocker: GitHubMocker,
     mocker: MockerFixture,
@@ -141,7 +139,6 @@ async def test_no_changed_files(
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_enable_github_ci_app")
 async def test_worker_survives_unhandled_exception(
     github_mocker: GitHubMocker,
     mocker: MockerFixture,
@@ -185,7 +182,6 @@ async def test_worker_survives_unhandled_exception(
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_enable_github_ci_app")
 async def test_runs_jobs(
     github_mocker: GitHubMocker,
     mocker: MockerFixture,
@@ -211,7 +207,6 @@ async def test_runs_jobs(
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_enable_github_ci_app")
 async def test_shutdown(
     github_mocker: GitHubMocker, mocker: MockerFixture, events: Events
 ) -> None:
