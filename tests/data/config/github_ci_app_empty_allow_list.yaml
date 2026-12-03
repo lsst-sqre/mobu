@@ -1,0 +1,18 @@
+slackAlerts: true
+sentryEnvironment: "pytest"
+replicaCount: 1
+replicaIndex: 0
+metrics:
+  enabled: false
+  mock: true
+  appName: mobu
+githubCiApp:
+  users:
+    - username: bot-mobu-unittest-1
+    - username: bot-mobu-unittest-2
+  acceptedGithubRepos: []
+  scopes:
+    - "exec:notebook"
+    - "exec:portal"
+    - "read:image"
+    - "read:tap"

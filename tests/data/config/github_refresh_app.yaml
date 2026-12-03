@@ -7,7 +7,7 @@ metrics:
   mock: true
   appName: mobu
 githubRefreshApp:
-  acceptedGithubOrgs:
-    - org1
-    - org2
-    - lsst-sqre
+  acceptedGithubRepos:
+    - org1/repo1
+    - org2/repo1
+    - lsst-sqre/some-repo

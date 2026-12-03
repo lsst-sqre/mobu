@@ -103,6 +103,25 @@ def _enable_github_ci_app(
 
 
 @pytest.fixture
+def _enable_github_ci_app_empty_allow_list(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[None]:
+    """Enable the GitHub CI app functionality with an empty allow list."""
+    monkeypatch.setenv("MOBU_GITHUB_CI_APP_ID", "1")
+    monkeypatch.setenv(
+        "MOBU_GITHUB_CI_APP_WEBHOOK_SECRET", TEST_GITHUB_CI_APP_SECRET
+    )
+    monkeypatch.setenv(
+        "MOBU_GITHUB_CI_APP_PRIVATE_KEY", TEST_GITHUB_CI_APP_PRIVATE_KEY
+    )
+    config_dependency.set_path(config_path("github_ci_app_empty_allow_list"))
+
+    yield
+
+    config_dependency.set_path(config_path("base"))
+
+
+@pytest.fixture
 def _disable_file_logging() -> None:
     """Disable monkey file logging."""
     config_dependency.set_path(config_path("base_no_file_logging"))
@@ -137,6 +156,25 @@ def _enable_github_refresh_app(
         TEST_GITHUB_REFRESH_APP_SECRET,
     )
     config_dependency.set_path(config_path("github_refresh_app"))
+
+    yield
+
+    config_dependency.set_path(config_path("base"))
+
+
+@pytest.fixture
+def _enable_github_refresh_app_empty_allow_list(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[None]:
+    """Enable the GitHub refresh app functionality with an empty allow list."""
+    monkeypatch.setenv("MOBU_GITHUB_REFRESH_APP_ID", "1")
+    monkeypatch.setenv(
+        "MOBU_GITHUB_REFRESH_APP_WEBHOOK_SECRET",
+        TEST_GITHUB_REFRESH_APP_SECRET,
+    )
+    config_dependency.set_path(
+        config_path("github_refresh_app_empty_allow_list")
+    )
 
     yield
 

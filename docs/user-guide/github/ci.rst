@@ -26,7 +26,7 @@ If it’s not already installed, that is.
 
 #. Install that environment’s ``mobu CI`` app in your repo’s GitHub organization.
    Someone with appropriate permissions can do that from the `app’s homepage <#mobu-ci-github-app-urls>`__.
-#. Add your organization to the ``accetped_github_orgs`` list in the Mobu configuration in Phalanx for the matching env.
+#. Add your fully qualified repository name (in ``owner/repo`` format) to the ``config.githubCiApp.acceptedGithubRepos`` list in the Mobu configuration in Phalanx for the matching env.
 
 Enable the app for your repo
 ----------------------------

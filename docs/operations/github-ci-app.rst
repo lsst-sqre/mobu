@@ -42,8 +42,8 @@ In :samp:`applications/mobu/values-{env}.yaml`, add a ``config.githubCiApp`` val
 
    config:
      githubCiApp:
-       acceptedGithubOrgs:
-         - lsst-sqre
+       acceptedGithubRepos:
+         - lsst-sqre/some-repo
        users:
          - username: "bot-mobu-ci-user-1"
            uidnumber: 123
@@ -59,9 +59,9 @@ In :samp:`applications/mobu/values-{env}.yaml`, add a ``config.githubCiApp`` val
 
 All items are required.
 
-``acceptedGithubOrgs``
-    A list of GitHub organizations from which this instance of Mobu will accept webhook requests.
-    Webhook requests from any orgs not in this list will get a ``403`` response.
+``acceptedGithubRepos``
+    A list of fully qualified GitHub repository names (in ``owner/repo`` format) from which this instance of Mobu will accept webhook requests.
+    Webhook requests from any repositories not in this list will get a ``403`` response.
 
 ``users``
     Follows the same rules as the ``users`` list in a flock autostart config.
