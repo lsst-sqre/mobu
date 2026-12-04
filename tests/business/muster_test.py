@@ -1,7 +1,7 @@
 """Test the Muster business."""
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from safir.testing.data import Data
 
 from ..support.muster import MockMuster

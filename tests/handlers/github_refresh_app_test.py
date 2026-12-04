@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from string import Template
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from pytest_mock import MockerFixture
 
 from ..support.constants import TEST_DATA_DIR, TEST_GITHUB_REFRESH_APP_SECRET

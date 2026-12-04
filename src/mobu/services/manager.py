@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 
 from aiojobs import Scheduler
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from rubin.repertoire import DiscoveryClient
 from structlog.stdlib import BoundLogger
 

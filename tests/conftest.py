@@ -12,7 +12,7 @@ import pytest_asyncio
 import respx
 from asgi_lifespan import LifespanManager
 from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
+from httpx2 import ASGITransport, AsyncClient
 from rubin.gafaelfawr import MockGafaelfawr, register_mock_gafaelfawr
 from rubin.nublado.client import MockJupyter, register_mock_jupyter
 from rubin.repertoire import Discovery, register_mock_discovery
@@ -59,8 +59,16 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
+def pytest_collection_modifyitems(
+    config: pytest.Config, items: list[pytest.Item]
+) -> None:
+    for item in items:
+        item.add_marker(pytest.mark.httpx2(assert_all_called=False))
+
+
 @pytest.fixture(autouse=True, params=["base"])
 def config(
+    *,
     data: Data,
     mock_gafaelfawr: MockGafaelfawr,
     monkeypatch: pytest.MonkeyPatch,
@@ -84,7 +92,6 @@ def config(
        @pytest.mark.parametrize("config", ["github_ci_app"], indirect=True)
        def test_something() -> None:
            pass
-
     """
     token = mock_gafaelfawr.create_token(
         "bot-mobu", scopes=["admin:token", "admin:userinfo"]
@@ -150,7 +157,7 @@ def events(app: FastAPI) -> Events:
 async def client(
     app: FastAPI, mock_gafaelfawr: MockGafaelfawr
 ) -> AsyncGenerator[AsyncClient]:
-    """Return an ``httpx.AsyncClient`` configured to talk to the test app."""
+    """Return an ``httpx2.AsyncClient`` configured to talk to the test app."""
     token = mock_gafaelfawr.create_token("someuser")
     async with AsyncClient(
         transport=ASGITransport(app=app),
@@ -176,25 +183,25 @@ async def anon_client(app: FastAPI) -> AsyncGenerator[AsyncClient]:
 
 @pytest.fixture(autouse=True)
 def mock_discovery(
-    respx_mock: respx.Router, monkeypatch: pytest.MonkeyPatch
+    httpx2_mock: respx.Router, monkeypatch: pytest.MonkeyPatch
 ) -> Discovery:
     monkeypatch.setenv("REPERTOIRE_BASE_URL", "https://example.com/repertoire")
     path = Path(__file__).parent / "data" / "discovery.json"
-    return register_mock_discovery(respx_mock, path)
+    return register_mock_discovery(httpx2_mock, path)
 
 
 @pytest_asyncio.fixture(autouse=True)
 async def mock_gafaelfawr(
-    mock_discovery: Discovery, respx_mock: respx.Router
+    mock_discovery: Discovery, httpx2_mock: respx.Router
 ) -> MockGafaelfawr:
-    return await register_mock_gafaelfawr(respx_mock)
+    return await register_mock_gafaelfawr(httpx2_mock)
 
 
 @pytest_asyncio.fixture
 async def mock_jupyter(
-    respx_mock: respx.Router, mock_discovery: Discovery
+    httpx2_mock: respx.Router, mock_discovery: Discovery
 ) -> AsyncGenerator[MockJupyter]:
-    async with register_mock_jupyter(respx_mock) as mock:
+    async with register_mock_jupyter(httpx2_mock) as mock:
         mock.register_python_result(_GET_NODE, "Node1")
         get_image_result = (
             "lighthouse.ceres/library/sketchbook:recommended\n"
@@ -206,19 +213,19 @@ async def mock_jupyter(
 
 @pytest_asyncio.fixture
 async def mock_muster(
-    mock_discovery: Discovery, respx_mock: respx.Router
+    mock_discovery: Discovery, httpx2_mock: respx.Router
 ) -> MockMuster:
-    return await register_mock_muster(respx_mock)
+    return await register_mock_muster(httpx2_mock)
 
 
 @pytest.fixture
 def slack(
-    respx_mock: respx.Router, monkeypatch: pytest.MonkeyPatch
+    httpx2_mock: respx.Router, monkeypatch: pytest.MonkeyPatch
 ) -> MockSlackWebhook:
     alert_hook = "https://slack.example.com/XXXX"
     monkeypatch.setenv("MOBU_ALERT_HOOK", alert_hook)
     config_dependency.set_path(config_path("base"))
-    return mock_slack_webhook(alert_hook, respx_mock)
+    return mock_slack_webhook(alert_hook, httpx2_mock)
 
 
 @pytest.fixture

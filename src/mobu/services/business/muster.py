@@ -2,7 +2,7 @@
 
 from typing import override
 
-from httpx import AsyncClient, HTTPError, Response
+from httpx2 import AsyncClient, HTTPError, Response
 from rubin.repertoire import DiscoveryClient
 from safir.sentry import duration
 from structlog.stdlib import BoundLogger
@@ -279,7 +279,7 @@ class MusterRunner(Business):
             raise MusterError(msg)
 
     def _get_ratelimit_headers(self, response: Response) -> dict[str, str]:
-        """Get the rate limit headers from an HTTPX response."""
+        """Get the rate limit headers from an HTTPX2 response."""
         return {
             k: v
             for k, v in response.headers.items()

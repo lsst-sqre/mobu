@@ -233,7 +233,7 @@ class Config(EnvFirstSettings):
         None,
         title="Gafaelfawr client timeout",
         description=(
-            "The time to set for all httpx timeouts. If this None, then the"
+            "The time to set for all HTTPX2 timeouts. If this None, then the"
             " timeouts will be set to the default timeouts from the Safir"
             " http client dependency."
         ),

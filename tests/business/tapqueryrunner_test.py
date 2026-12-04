@@ -7,7 +7,7 @@ from unittest.mock import ANY, patch
 
 import pytest
 import pyvo
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from safir.metrics import NOT_NONE, MockEventPublisher
 
 from mobu.events import Events

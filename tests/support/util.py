@@ -6,7 +6,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from mobu.storage.git import Git
 
