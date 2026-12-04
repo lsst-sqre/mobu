@@ -6,8 +6,7 @@ from collections.abc import Iterator
 from unittest.mock import ANY
 
 import pytest
-import respx
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from mobu.dependencies.config import config_dependency
 
@@ -19,7 +18,7 @@ pytestmark = pytest.mark.usefixtures("mock_jupyter")
 
 
 @pytest.fixture(autouse=True)
-def _configure_autostart(respx_mock: respx.Router) -> Iterator[None]:
+def _configure_autostart() -> Iterator[None]:
     """Set up the autostart configuration."""
     config_dependency.set_path(config_path("autostart"))
     yield

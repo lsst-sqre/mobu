@@ -4,7 +4,7 @@ from typing import cast
 from unittest.mock import ANY
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from safir.metrics import MockEventPublisher
 
 from mobu.events import Events

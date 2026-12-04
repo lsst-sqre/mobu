@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import ANY
 
-import httpx
+import httpx2
 import pytest
 import respx
 from click.testing import CliRunner
@@ -46,9 +46,11 @@ def monkeyflocker_app(tmp_path: Path) -> Iterator[UvicornProcess]:
 
 
 def test_start_report_refresh_stop(
-    tmp_path: Path, monkeyflocker_app: UvicornProcess, respx_mock: respx.Router
+    tmp_path: Path,
+    monkeyflocker_app: UvicornProcess,
+    httpx2_mock: respx.Router,
 ) -> None:
-    respx_mock.route(url__startswith=monkeyflocker_app.url).pass_through()
+    httpx2_mock.route(url__startswith=monkeyflocker_app.url).pass_through()
     config = config_dependency.config
     runner = CliRunner()
     spec_path = tmp_path / "spec.yaml"
@@ -99,7 +101,7 @@ def test_start_report_refresh_stop(
             },
         ],
     }
-    r = httpx.get(f"{monkeyflocker_app.url}/mobu/flocks/basic")
+    r = httpx2.get(f"{monkeyflocker_app.url}/mobu/flocks/basic")
     assert r.status_code == 200
     assert r.json() == expected
 
@@ -163,5 +165,5 @@ def test_start_report_refresh_stop(
     log = (output_path / "bot-mobu-testuser1_log.txt").read_text()
     assert "Idling..." in log
 
-    r = httpx.get(f"{monkeyflocker_app.url}/mobu/flocks/basic")
+    r = httpx2.get(f"{monkeyflocker_app.url}/mobu/flocks/basic")
     assert r.status_code == 404

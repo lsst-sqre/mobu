@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from string import Template
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from pytest_mock import MockerFixture
 
 from mobu.services.github_ci.ci_manager import CiManager

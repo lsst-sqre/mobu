@@ -3,7 +3,7 @@
 from pathlib import Path
 
 TEST_BASE_URL = "https://example.com"
-"""Base URL used for the test `httpx.AsyncClient`."""
+"""Base URL used for the test `httpx2.AsyncClient`."""
 
 TEST_DATA_DIR = Path(__file__).parent.parent / "data"
 """Directory that contains test data."""

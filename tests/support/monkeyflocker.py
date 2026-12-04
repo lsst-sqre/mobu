@@ -7,6 +7,9 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import override
 
+# Must import pytest-httpx2 to register the httpcore2 mock with respx when
+# executing the mobu service in a separate process.
+import pytest_httpx2  # noqa: F401
 import respx
 from fastapi import FastAPI, Request, Response
 from rubin.gafaelfawr import register_mock_gafaelfawr
@@ -44,15 +47,16 @@ class AddAuthHeaderMiddleware(BaseHTTPMiddleware):
 
 async def _startup() -> None:
     """Additional startup actions to take."""
-    respx.start()
+    respx_mock = respx.mock(assert_all_called=False, using="httpcore2")
+    respx_mock.__enter__()
     os.environ["REPERTOIRE_BASE_URL"] = "https://example.com/repertoire"
     path = Path(__file__).parent.parent / "data" / "discovery.json"
-    register_mock_discovery(respx.mock, path)
-    mock_gafaelfawr = await register_mock_gafaelfawr(respx.mock)
+    register_mock_discovery(respx_mock, path)
+    mock_gafaelfawr = await register_mock_gafaelfawr(respx_mock)
     token = mock_gafaelfawr.create_token("bot-mobu", scopes=["admin:token"])
     os.environ["MOBU_GAFAELFAWR_TOKEN"] = token
     config_dependency.config.gafaelfawr_token = token
-    await register_mock_jupyter(respx.mock).__aenter__()
+    await register_mock_jupyter(respx_mock).__aenter__()
 
 
 def create_app() -> FastAPI:
