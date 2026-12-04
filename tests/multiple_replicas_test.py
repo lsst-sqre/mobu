@@ -5,7 +5,7 @@ from __future__ import annotations
 from unittest.mock import ANY
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 
 async def assert_users(client: AsyncClient, users: list[int]) -> None:

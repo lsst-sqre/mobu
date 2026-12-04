@@ -6,7 +6,7 @@ from typing import Any
 from unittest.mock import ANY
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from ..support.constants import TEST_BASE_URL
 from ..support.util import wait_for_business

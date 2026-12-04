@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile, _TemporaryFileWrapper
 import sentry_sdk
 import structlog
 from aiojobs import Job, Scheduler
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from rubin.repertoire import DiscoveryClient
 from safir.logging import Profile
 from safir.slack.webhook import SlackWebhookClient

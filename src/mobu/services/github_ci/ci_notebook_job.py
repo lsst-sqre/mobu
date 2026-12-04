@@ -1,6 +1,6 @@
 """GitHub CI checks for notebook repos."""
 
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from rubin.repertoire import DiscoveryClient
 from structlog.stdlib import BoundLogger
 

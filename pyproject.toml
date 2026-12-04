@@ -23,7 +23,7 @@ dependencies = [
     "click>=8.1.6",
     "fastapi>=0.100",
     "gidgethub>=5.4",
-    "httpx>=0.27",
+    "httpx2>=2",
     "jinja2>=3.1",
     "pydantic>=2.11",
     "pydantic-settings>=2.8",
@@ -58,9 +58,11 @@ dev = [
     "anys",
     "asgi-lifespan",
     "coverage[toml]",
+    "httpx>=0.27,<1",
     "pytest",
     "pytest-asyncio",
     "pytest-cov",
+    "pytest-httpx2",
     "pytest-mock",
     "pytest-sugar",
     "respx",
@@ -139,7 +141,6 @@ warn_unused_ignores = true
 init_forbid_extra = true
 init_typed = true
 warn_required_dynamic_aliases = true
-warn_untyped_fields = true
 
 [tool.pytest.ini_options]
 asyncio_default_fixture_loop_scope = "function"
@@ -147,6 +148,9 @@ asyncio_mode = "strict"
 filterwarnings = [
     # dataclases-avroschema hasn't been fully updated for Python 3.14
     "ignore:.*'_UnionGenericAlias' is deprecated.*:DeprecationWarning",
+]
+markers = [
+    "httpx2: implemented by pytest-httpx2 but not registered correctly"
 ]
 # The python_files setting is not for test detection (pytest will pick up any
 # test files named *_test.py without this setting) but to enable special
@@ -193,3 +197,15 @@ new_fragment_template = "file:changelog.d/_template.md.jinja"
 skip_fragments = "_template.md.jinja"
 
 [tool.setuptools_scm]
+
+[tool.uv]
+# opentelemetry-api 1.46.0 is incompatible with fastapi 0.165.1
+constraint-dependencies = [
+    "opentelemetry-api<1.46",
+]
+
+[tool.uv.sources]
+safir = { git = "https://github.com/lsst-sqre/safir" }
+rubin-gafaelfawr = { git = "https://github.com/lsst-sqre/gafaelfawr", subdirectory = "client", branch = "t/DM-56973" }
+rubin-nublado-client = { git = "https://github.com/lsst-sqre/nublado", subdirectory = "client", branch = "t/DM-56973" }
+rubin-repertoire = { git = "https://github.com/lsst-sqre/repertoire", subdirectory = "client", branch = "t/DM-56973" }
