@@ -39,7 +39,7 @@ async def post_webhook(
 ) -> None:
     """Process GitHub webhook events for the mobu CI GitHubApp.
 
-    Rejects webhooks from organizations that are not explicitly allowed via the
+    Rejects webhooks from repositories that are not explicitly allowed via the
     mobu config and pull requests from other repositories. This should be
     exposed via a Gafaelfawr anonymous ingress.
     """
@@ -51,18 +51,18 @@ async def post_webhook(
         context.request.headers, body, secret=webhook_secret
     )
 
-    owner = event.data.get("organization", {}).get("login")
-    if owner not in config.github_ci_app.accepted_github_orgs:
+    repo = event.data.get("repository", {}).get("full_name")
+    if repo not in config.github_ci_app.accepted_github_repos:
         context.logger.info(
-            "Ignoring GitHub event for unaccepted org",
-            owner=owner,
-            accepted_orgs=config.github_ci_app.accepted_github_orgs,
+            "Ignoring GitHub event for unaccepted repo",
+            repo=repo,
+            accepted_repos=config.github_ci_app.accepted_github_repos,
         )
         raise HTTPException(
             status_code=403,
             detail=(
                 "Mobu is not configured to accept webhooks from this GitHub"
-                " org."
+                " repository."
             ),
         )
 

@@ -10,10 +10,10 @@ githubCiApp:
   users:
     - username: bot-mobu-unittest-1
     - username: bot-mobu-unittest-2
-  acceptedGithubOrgs:
-    - org1
-    - org2
-    - lsst-sqre
+  acceptedGithubRepos:
+    - org1/repo1
+    - org2/repo1
+    - lsst-sqre/some-repo
   scopes:
     - "exec:notebook"
     - "exec:portal"

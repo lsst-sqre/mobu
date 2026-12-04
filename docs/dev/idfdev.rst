@@ -25,8 +25,8 @@ You can run mobu locally while having all of the actual business run against ser
       cat <<-'END' >"$config_path"
           logLevel: debug
           githubRefreshApp:
-            acceptedGithubOrgs:
-            - lsst-sqre
+            acceptedGithubRepos:
+            - lsst-sqre/some-repo
           githubCiApp:
             users:
               - username: bot-mobu-ci-local-1
@@ -36,8 +36,8 @@ You can run mobu locally while having all of the actual business run against ser
               - "exec:portal"
               - "read:image"
               - "read:tap"
-            acceptedGithubOrgs:
-              - lsst-sqre
+            acceptedGithubRepos:
+              - lsst-sqre/some-repo
           autostart:
             - name: "my-test"
               count: 1
@@ -48,8 +48,8 @@ You can run mobu locally while having all of the actual business run against ser
               business:
                 type: "NotebookRunnerCounting"
                 options:
-                  repo_url: "https://github.com/lsst-sqre/dfuchs-test-mobu.git"
-                  repo_ref: "dfuchs-test-pr"
+                  repo_url: "https://github.com/lsst-sqre/some-repo.git"
+                  repo_ref: "test-pr"
                   max_executions: 10
                 restart: true
             - name: "my-other-test"
@@ -61,14 +61,14 @@ You can run mobu locally while having all of the actual business run against ser
               business:
                 type: "NotebookRunnerCounting"
                 options:
-                  repo_url: "https://github.com/lsst-sqre/dfuchs-test-mobu.git"
+                  repo_url: "https://github.com/lsst-sqre/some-repo.git"
                   repo_ref: "main"
                   max_executions: 10
                 restart: true
-            - name: "dfuchs-test-tap"
+            - name: "test-tap"
               count: 1
               users:
-                - username: "bot-mobu-dfuchs-test-tap"
+                - username: "bot-mobu-test-tap"
               scopes: ["read:tap"]
               business:
                 type: "TAPQuerySetRunner"
@@ -78,7 +78,7 @@ You can run mobu locally while having all of the actual business run against ser
             - name: "tap"
               count: 1
               users:
-                - username: "bot-mobu-dfuchs-test-tap-query"
+                - username: "bot-mobu-test-tap-query"
               scopes: ["read:tap"]
               business:
                 type: "TAPQueryRunner"
