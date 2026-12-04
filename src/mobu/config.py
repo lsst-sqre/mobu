@@ -78,6 +78,10 @@ class EnvFirstSettings(CamelCaseSettings):
         return (env_settings, init_settings)
 
 
+_GitHubRepo = Annotated[str, Field(pattern=r"^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$")]
+"""Type alias for a GitHub fully-qualified repo name."""
+
+
 class GitHubCiAppConfig(EnvFirstSettings):
     """Configuration for GitHub CI app functionality if it is enabled."""
 
@@ -151,17 +155,17 @@ class GitHubCiAppConfig(EnvFirstSettings):
         ),
     )
 
-    accepted_github_repos: list[
-        Annotated[str, Field(pattern=r"^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$")]
-    ] = Field(
-        [],
-        title="Allowed GitHub repositories.",
-        description=(
-            "Any webhook payload request from a repository that is not in this"
-            " list will get a 403 response. These must be fully qualified"
-            " repository names, like owner/repo."
+    accepted_github_repos: Annotated[
+        list[_GitHubRepo],
+        Field(
+            title="Allowed GitHub repositories.",
+            description=(
+                "Any webhook payload request from a repository that is not in this"
+                " list will get a 403 response. These must be fully qualified"
+                " repository names, like owner/repo."
+            ),
         ),
-    )
+    ] = []
 
 
 class GitHubRefreshAppConfig(EnvFirstSettings):
@@ -179,17 +183,17 @@ class GitHubRefreshAppConfig(EnvFirstSettings):
         ),
     )
 
-    accepted_github_repos: list[
-        Annotated[str, Field(pattern=r"^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$")]
-    ] = Field(
-        [],
-        title="Allowed GitHub repositories.",
-        description=(
-            "Any webhook payload request from a repository that is not in this"
-            " list will get a 403 response. These must be fully qualified"
-            " repository names, like owner/repo."
+    accepted_github_repos: Annotated[
+        list[_GitHubRepo],
+        Field(
+            title="Allowed GitHub repositories.",
+            description=(
+                "Any webhook payload request from a repository that is not in this"
+                " list will get a 403 response. These must be fully qualified"
+                " repository names, like owner/repo."
+            ),
         ),
-    )
+    ] = []
 
 
 class Config(EnvFirstSettings):
