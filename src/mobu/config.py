@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from textwrap import dedent
-from typing import Literal, Self, override
+from typing import Annotated, Literal, Self, override
 
 import yaml
 from pydantic import AliasChoices, AliasGenerator, Field, SecretStr
@@ -76,6 +76,10 @@ class EnvFirstSettings(CamelCaseSettings):
         suite.
         """
         return (env_settings, init_settings)
+
+
+_GitHubRepo = Annotated[str, Field(pattern=r"^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$")]
+"""Type alias for a GitHub fully-qualified repo name."""
 
 
 class GitHubCiAppConfig(EnvFirstSettings):
@@ -151,14 +155,17 @@ class GitHubCiAppConfig(EnvFirstSettings):
         ),
     )
 
-    accepted_github_orgs: list[str] = Field(
-        [],
-        title="Allowed GitHub organizations.",
-        description=(
-            "Any webhook payload request from a repo in an organization not in"
-            " this list will get a 403 response."
+    accepted_github_repos: Annotated[
+        list[_GitHubRepo],
+        Field(
+            title="Allowed GitHub repositories.",
+            description=(
+                "Any webhook payload request from a repository that is not in"
+                " this list will get a 403 response. These must be fully"
+                " qualified repository names, like owner/repo."
+            ),
         ),
-    )
+    ] = []
 
 
 class GitHubRefreshAppConfig(EnvFirstSettings):
@@ -176,14 +183,17 @@ class GitHubRefreshAppConfig(EnvFirstSettings):
         ),
     )
 
-    accepted_github_orgs: list[str] = Field(
-        [],
-        title="Allowed GitHub organizations.",
-        description=(
-            "Any webhook payload request from a repo in an organization not in"
-            " this list will get a 403 response."
+    accepted_github_repos: Annotated[
+        list[_GitHubRepo],
+        Field(
+            title="Allowed GitHub repositories.",
+            description=(
+                "Any webhook payload request from a repository that is not in"
+                " this list will get a 403 response. These must be fully"
+                " qualified repository names, like owner/repo."
+            ),
         ),
-    )
+    ] = []
 
 
 class Config(EnvFirstSettings):

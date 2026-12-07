@@ -78,14 +78,17 @@ async def test_not_enabled(anon_client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_enable_github_ci_app")
-async def test_unacceptable_org(
-    anon_client: AsyncClient, mocker: MockerFixture
+@pytest.mark.parametrize("config", ["github_ci_app"], indirect=True)
+@pytest.mark.parametrize("unacceptable_repo", ["org1/repo2", "org3/repo1"])
+async def test_unacceptable_repo(
+    anon_client: AsyncClient, mocker: MockerFixture, unacceptable_repo: str
 ) -> None:
+    owner, repo = unacceptable_repo.split("/")
     request = webhook_request(
         event="pull_request",
         action="synchronize",
-        owner="nope",
+        owner=owner,
+        repo=repo,
     )
 
     mock_func = mocker.patch.object(
@@ -103,7 +106,35 @@ async def test_unacceptable_org(
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_enable_github_ci_app")
+@pytest.mark.parametrize(
+    "config", ["github_ci_app_empty_allow_list"], indirect=True
+)
+async def test_unacceptable_repo_empty_allow_list(
+    anon_client: AsyncClient, mocker: MockerFixture
+) -> None:
+    request = webhook_request(
+        event="pull_request",
+        action="synchronize",
+        owner="org1",
+        repo="repo1",
+    )
+
+    mock_func = mocker.patch.object(
+        CiManager,
+        "enqueue",
+    )
+    response = await anon_client.post(
+        "/mobu/github/ci/webhook",
+        headers=request.headers,
+        content=request.payload,
+    )
+
+    assert response.status_code == 403
+    assert not mock_func.called
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("config", ["github_ci_app"], indirect=True)
 @pytest.mark.parametrize("action", ["opened", "synchronize"])
 async def test_unacceptable_head_repository(
     anon_client: AsyncClient,
@@ -126,7 +157,7 @@ async def test_unacceptable_head_repository(
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_enable_github_ci_app")
+@pytest.mark.parametrize("config", ["github_ci_app"], indirect=True)
 @pytest.mark.parametrize(
     "gh_request",
     [

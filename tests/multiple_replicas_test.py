@@ -50,18 +50,18 @@ async def assert_users(client: AsyncClient, users: list[int]) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_multi_replica_0")
+@pytest.mark.parametrize("config", ["multi_replica_0"], indirect=True)
 async def test_replica_0(client: AsyncClient) -> None:
     await assert_users(client=client, users=[1, 4, 7, 10])
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_multi_replica_1")
+@pytest.mark.parametrize("config", ["multi_replica_1"], indirect=True)
 async def test_replica_1(client: AsyncClient) -> None:
     await assert_users(client=client, users=[2, 5, 8])
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_multi_replica_2")
+@pytest.mark.parametrize("config", ["multi_replica_2"], indirect=True)
 async def test_replica_2(client: AsyncClient) -> None:
     await assert_users(client=client, users=[3, 6, 9])

@@ -65,13 +65,15 @@ async def test_not_enabled(anon_client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_enable_github_refresh_app")
-async def test_unacceptable_org(
-    anon_client: AsyncClient, mocker: MockerFixture
+@pytest.mark.parametrize("config", ["github_refresh_app"], indirect=True)
+@pytest.mark.parametrize("unacceptable_repo", ["org1/repo2", "org3/repo1"])
+async def test_unacceptable_repo(
+    anon_client: AsyncClient, mocker: MockerFixture, unacceptable_repo: str
 ) -> None:
+    owner, repo = unacceptable_repo.split("/")
     request = webhook_request(
-        org="nope",
-        repo="some-repo",
+        org=owner,
+        repo=repo,
         ref="refs/heads/main",
     )
 
@@ -85,7 +87,30 @@ async def test_unacceptable_org(
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_no_monkey_business", "_enable_github_refresh_app")
+@pytest.mark.parametrize(
+    "config", ["github_refresh_app_empty_allow_list"], indirect=True
+)
+async def test_unacceptable_repo_empty_allow_list(
+    anon_client: AsyncClient, mocker: MockerFixture
+) -> None:
+    request = webhook_request(
+        org="org1",
+        repo="repo1",
+        ref="refs/heads/main",
+    )
+
+    response = await anon_client.post(
+        "/mobu/github/refresh/webhook",
+        headers=request.headers,
+        content=request.payload,
+    )
+
+    assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("_no_monkey_business")
+@pytest.mark.parametrize("config", ["github_refresh_app"], indirect=True)
 @pytest.mark.parametrize("ref", ["main", "some-branch", "some/branch"])
 async def test_handle_webhook(
     client: AsyncClient, anon_client: AsyncClient, ref: str

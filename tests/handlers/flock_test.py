@@ -348,7 +348,7 @@ async def test_errors(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("_disable_file_logging")
+@pytest.mark.parametrize("config", ["base_no_file_logging"], indirect=True)
 async def test_file_logging_disabled(client: AsyncClient) -> None:
     config = {
         "name": "test",
