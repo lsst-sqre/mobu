@@ -6,6 +6,65 @@ Find changes for the upcoming release in the project's [changelog.d](https://git
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-20.0.0'></a>
+## 20.0.0 (2026-12-07)
+
+### Backwards-incompatible changes
+
+- The GitHub app integrations now require an allow list of fully-qualified repository names (like owner/repo), not just organizations. The config key has changed from `acceptedGitHubOrgs` to `acceptedGitHubRepos`. All mobu Phalanx config must be updated.
+
+  Before:
+  ```yaml
+  # ...
+
+  githubCiApp:
+    users:
+      - username: bot-mobu-someflock-1
+      - username: bot-mobu-someflock-2
+    acceptedGithubOrgs:
+      - org1
+      - org2
+    scopes:
+      - "exec:notebook"
+      - "exec:portal"
+      - "read:image"
+      - "read:tap"
+  # ...
+
+  githubRefreshApp:
+    acceptedGithubOrgs:
+      - org1
+      - org2
+  ```
+
+  After:
+  ```yaml
+  # ...
+
+  githubCiApp:
+    users:
+      - username: bot-mobu-someflock-1
+      - username: bot-mobu-someflock-2
+    acceptedGithubRepos:
+      - org1/some-repo
+      - org2/some-other-repo
+    scopes:
+      - "exec:notebook"
+      - "exec:portal"
+      - "read:image"
+      - "read:tap"
+  # ...
+
+  githubRefreshApp:
+    acceptedGithubRepos:
+      - org1/some-repo
+      - org2/some-other-repo
+  ```
+
+### Bug fixes
+
+- The CI handler now rejects GitHub pull request webhook events from forks.
+
 <a id='changelog-19.1.3'></a>
 ## 19.1.3 (2026-09-21)
 
