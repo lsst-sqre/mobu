@@ -64,10 +64,7 @@ def webhook_request(
 
 @pytest.mark.asyncio
 async def test_not_enabled(anon_client: AsyncClient) -> None:
-    request = webhook_request(
-        event="pull_request",
-        action="synchronize",
-    )
+    request = webhook_request(event="pull_request", action="synchronize")
     response = await anon_client.post(
         "/mobu/github/ci/webhook",
         headers=request.headers,

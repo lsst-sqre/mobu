@@ -39,7 +39,7 @@ Here is a simple configuration with a single flock that tests the Notebook Aspec
          type: "JupyterPythonLoop"
          restart: true
          options:
-           max_executions: 1
+           maxExecutions: 1
            code: "print(1+1)"
 
 Important points to note here:
@@ -73,17 +73,17 @@ Starting monkeys in batches
 In situations, you may want to start monkeys in a flock in batches with time in between each batch, rather than all at once.
 Load testing notebook business monkeys is a good example of this, where starting a large number of these monkeys might overwhelm JupyterHub.
 
-You can use add ``start_batch_size`` and ``start_batch_wait`` parameters to a flock configuration to do this.
+You can use add ``startBatchSize`` and ``startBatchWait`` parameters to a flock configuration to do this.
 
-``start_batch_size`` specifies how many monkeys should be started in each batch, and ``start_batch_wait`` specifies how long to wait in between starting each batch.
+``startBatchSize`` specifies how many monkeys should be started in each batch, and ``startBatchWait`` specifies how long to wait in between starting each batch.
 
 .. code-block:: yaml
 
    autostart:
      - name: "python"
        count: 10
-       start_batch_size: 2
-       start_batch_wait: "60s"
+       startBatchSize: 2
+       startBatchWait: "60s"
        users:
          - username: "bot-mobu-user"
        scopes: ["exec:notebook"]
@@ -116,9 +116,9 @@ Here is a more complex example that runs a set of notebooks as a test:
        business:
          type: "NotebookRunnerCounting"
          options:
-           repo_url: "https://github.com/lsst-sqre/system-test.git"
-           repo_ref: "prod"
-           max_executions: 1
+           repoUrl: "https://github.com/lsst-sqre/system-test.git"
+           repoRef: "prod"
+           maxExecutions: 1
          restart: true
 
 Here, note that the UID and primary GID for the user are specified, so this example will work in deployments that do not use Firestore and synthesized user private groups.
@@ -126,9 +126,9 @@ Here, note that the UID and primary GID for the user are specified, so this exam
 This uses the business ``NotebookRunner`` instead, which checks out a Git repository and runs all notebooks in that repository, at the top level and any directories and subdirectories.
 
 The repository URL and branch are configured in ``options``.
-``options.max_executions: 1`` tells mobu to shut down and respawn the pod after each notebook.
+``options.maxExecutions: 1`` tells mobu to shut down and respawn the pod after each notebook.
 This exercises pod spawning more frequently, but does not test the lab's ability to run a long series of notebooks.
-One may wish to run multiple flocks in a given environment with different configurations for ``max_executions``.
+One may wish to run multiple flocks in a given environment with different configurations for ``maxExecutions``.
 These notebooks need more scopes, so those scopes are specified.
 
 Here is a different example that runs multiple monkeys in a flock:
@@ -138,10 +138,10 @@ Here is a different example that runs multiple monkeys in a flock:
    autostart:
      - name: "firefighter"
        count: 5
-       user_spec:
-         username_prefix: "bot-mobu-recommended"
-         uid_start: 74768
-         gid_start: 74768
+       userSpec:
+         usernamePrefix: "bot-mobu-recommended"
+         uidStart: 74768
+         gidStart: 74768
        scopes:
          - "exec:notebook"
          - "exec:portal"
@@ -150,14 +150,14 @@ Here is a different example that runs multiple monkeys in a flock:
        business:
          type: "NotebookRunnerCounting"
          options:
-           repo_url: "https://github.com/lsst-sqre/system-test.git"
-           repo_ref: "prod"
-           max_executions: 1
+           repoUrl: "https://github.com/lsst-sqre/system-test.git"
+           repoRef: "prod"
+           maxExecutions: 1
          restart: true
 
 This is almost identical except that it specifies five monkeys and provides a specification for creating the users instead of specifying each user.
-The users will be assigned consecutive UIDs and GIDs starting with the specified ``uid_start`` and ``gid_start``.
-The usernames will be formed by adding consecutive digits to the end of the ``username_prefix``.
+The users will be assigned consecutive UIDs and GIDs starting with the specified ``uidStart`` and ``gidStart``.
+The usernames will be formed by adding consecutive digits to the end of the ``usernamePrefix``.
 
 Testing TAP
 -----------
@@ -179,7 +179,7 @@ Here is an example of testing the TAP application:
          restart: true
          options:
            sync: true
-           query_set: "dp0.2"
+           querySet: "dp0.2"
 
 Note that ``business.type`` is set to ``TAPQueryRunner`` instead.
-``options.sync`` can choosen between sync and async queries, and ``options.query_set`` can be used to specify the query set to run.
+``options.sync`` can choosen between sync and async queries, and ``options.querySet`` can be used to specify the query set to run.

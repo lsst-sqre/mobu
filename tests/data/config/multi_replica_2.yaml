@@ -9,10 +9,10 @@ metrics:
 autostart:
   - name: basic
     count: 10
-    user_spec:
-      username_prefix: bot-mobu-testuser
-      uid_start: 1000
-      gid_start: 2000
+    userSpec:
+      usernamePrefix: bot-mobu-testuser
+      uidStart: 1000
+      gidStart: 2000
     scopes: ["exec:notebook"]
     business:
       type: EmptyLoop

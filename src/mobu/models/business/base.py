@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasGenerator, BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
 from safir.logging import LogLevel
 from safir.pydantic import HumanTimedelta
 
@@ -18,7 +19,11 @@ __all__ = [
 class BusinessOptions(BaseModel):
     """Options for monkey business."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        alias_generator=AliasGenerator(validation_alias=to_camel),
+        extra="forbid",
+        validate_by_name=True,
+    )
 
     error_idle_time: HumanTimedelta = Field(
         timedelta(minutes=1),
@@ -50,7 +55,11 @@ class BusinessConfig(BaseModel):
     factory.
     """
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        alias_generator=AliasGenerator(validation_alias=to_camel),
+        extra="forbid",
+        validate_by_name=True,
+    )
 
     type: str = Field(..., title="Type of business to run")
 

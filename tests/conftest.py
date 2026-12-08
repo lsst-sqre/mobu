@@ -99,15 +99,22 @@ def config(
     monkeypatch.setenv("MOBU_GAFAELFAWR_TOKEN", token)
 
     monkeypatch.setenv(
-        "MOBU_GITHUB_CI_APP_WEBHOOK_SECRET", TEST_GITHUB_CI_APP_SECRET
+        "MOBU_GITHUB_CI_APP__WEBHOOK_SECRET", TEST_GITHUB_CI_APP_SECRET
     )
     monkeypatch.setenv(
-        "MOBU_GITHUB_CI_APP_PRIVATE_KEY", TEST_GITHUB_CI_APP_PRIVATE_KEY
+        "MOBU_GITHUB_CI_APP__PRIVATE_KEY", TEST_GITHUB_CI_APP_PRIVATE_KEY
     )
-    monkeypatch.setenv(
-        "MOBU_GITHUB_REFRESH_APP_WEBHOOK_SECRET",
-        TEST_GITHUB_REFRESH_APP_SECRET,
-    )
+
+    # There's currently no good way to know whether the refresh app should be
+    # enabled or not, since there is no explicit enabled flag. As deployed by
+    # Phalanx, mobu uses the existence of the secret to decide, but this
+    # fixture is the one providing the secret. For now, decide based on
+    # whether the config file name starts with "github", which is a hack.
+    if request.param.startswith("github"):
+        monkeypatch.setenv(
+            "MOBU_GITHUB_REFRESH_APP__WEBHOOK_SECRET",
+            TEST_GITHUB_REFRESH_APP_SECRET,
+        )
 
     config_path = data.path(f"config/{request.param}.yaml")
     config_dependency.set_path(config_path)
