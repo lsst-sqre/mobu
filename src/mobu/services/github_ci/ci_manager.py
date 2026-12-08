@@ -9,7 +9,7 @@ from typing import Literal, TypeAlias
 
 import sentry_sdk
 from aiojobs import Job, Scheduler
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from rubin.repertoire import DiscoveryClient
 from safir.github import GitHubAppClientFactory
 from structlog.stdlib import BoundLogger

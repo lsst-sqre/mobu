@@ -9,7 +9,7 @@ import pytest
 import pyvo
 import structlog
 from anys import ANY_AWARE_DATETIME_STR, AnyContains, AnySearch, AnyWithEntries
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from rubin.repertoire import DiscoveryClient
 from safir.metrics import NOT_NONE, MockEventPublisher
 from safir.testing.sentry import Captured

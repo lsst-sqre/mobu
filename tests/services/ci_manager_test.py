@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 import structlog
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from pydantic import HttpUrl
 from pytest_mock import MockerFixture
 from rubin.gafaelfawr import GafaelfawrClient

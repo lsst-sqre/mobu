@@ -12,7 +12,7 @@ from urllib.parse import urljoin
 
 import structlog
 import yaml
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from structlog import BoundLogger
 
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"

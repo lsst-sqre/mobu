@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import ANY
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from ..support.constants import TEST_DATA_DIR
 from ..support.util import setup_git_repo, wait_for_business

@@ -60,6 +60,7 @@ class GitHubMocker:
             base_url="https://api.github.com",
             assert_all_mocked=True,
             assert_all_called=True,
+            using="httpcore2",
         )
 
         # Mock the endpoint that gives us a token

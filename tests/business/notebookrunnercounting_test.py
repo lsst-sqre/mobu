@@ -11,7 +11,7 @@ from unittest.mock import ANY
 
 import pytest
 from anys import ANY_AWARE_DATETIME_STR, AnyContains, AnySearch, AnyWithEntries
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from rubin.nublado.client import MockJupyter
 from safir.metrics import NOT_NONE, MockEventPublisher
 from safir.testing.data import Data
