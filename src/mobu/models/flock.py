@@ -3,7 +3,14 @@
 from datetime import datetime
 from typing import Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import (
+    AliasGenerator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    model_validator,
+)
+from pydantic.alias_generators import to_camel
 from safir.pydantic import HumanTimedelta
 
 from .business.business_config_type import BusinessConfigType
@@ -19,6 +26,12 @@ class FlockConfig(BaseModel):
     A flock must all share the same business and options, but may contain any
     number of individual monkeys, which will all run as different users.
     """
+
+    model_config = ConfigDict(
+        alias_generator=AliasGenerator(validation_alias=to_camel),
+        extra="forbid",
+        validate_by_name=True,
+    )
 
     name: str = Field(..., title="Name of the flock", examples=["autostart"])
 

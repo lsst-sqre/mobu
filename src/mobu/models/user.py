@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import AliasGenerator, BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
 
 __all__ = [
     "AuthenticatedUser",
@@ -14,6 +15,8 @@ __all__ = [
 
 class Group(BaseModel):
     """Configuration for the group memberships of a user."""
+
+    model_config = ConfigDict(extra="forbid")
 
     name: str = Field(
         ...,
@@ -27,6 +30,8 @@ class Group(BaseModel):
 
 class User(BaseModel):
     """Configuration for the user whose credentials the monkey will use."""
+
+    model_config = ConfigDict(extra="forbid")
 
     username: str = Field(
         ...,
@@ -67,6 +72,12 @@ class User(BaseModel):
 
 class UserSpec(BaseModel):
     """Configuration to generate a set of users."""
+
+    model_config = ConfigDict(
+        alias_generator=AliasGenerator(validation_alias=to_camel),
+        extra="forbid",
+        validate_by_name=True,
+    )
 
     username_prefix: str = Field(
         ...,

@@ -20,7 +20,7 @@ async def test_run(
     # Set up our mocked business
     r = await client.put("/mobu/flocks", json=flock_message)
 
-    assert r.status_code == 201
+    assert r.status_code == 201, f"Body: {r.text}"
 
     # Wait until we've finished at least one loop,
     # then check the results.
@@ -70,7 +70,7 @@ async def test_fail(
     gitlfs_fail_mock: None,
 ) -> None:
     r = await client.put("/mobu/flocks", json=flock_message)
-    assert r.status_code == 201
+    assert r.status_code == 201, f"Body: {r.text}"
 
     # Wait until we've finished at least one loop; check the results.
     # We expect it to have failed in the git push, because we don't really

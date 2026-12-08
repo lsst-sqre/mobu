@@ -2,88 +2,47 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from textwrap import dedent
-from typing import Annotated, Literal, Self, override
+from typing import Annotated, Any, Literal
 
-import yaml
-from pydantic import AliasChoices, AliasGenerator, Field, SecretStr
-from pydantic.alias_generators import to_camel
-from pydantic_settings import (
-    BaseSettings,
-    PydanticBaseSettingsSource,
-    SettingsConfigDict,
+from pydantic import (
+    AliasGenerator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    model_validator,
 )
+from pydantic.alias_generators import to_camel
+from pydantic_settings import SettingsConfigDict
 from safir.logging import LogLevel, Profile
 from safir.metrics import MetricsConfiguration, metrics_configuration_factory
-from safir.pydantic import HumanTimedelta
+from safir.pydantic import HumanTimedelta, YamlBaseSettings
 
-from mobu.models.flock import FlockConfig
-
+from .models.flock import FlockConfig
 from .models.user import User
 
+type GitHubRepo = Annotated[
+    str, Field(pattern=r"^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$")
+]
+"""Type alias for a GitHub fully-qualified repo name."""
+
 __all__ = [
-    "CamelCaseSettings",
     "Config",
-    "EnvFirstSettings",
     "GitHubCiAppConfig",
     "GitHubRefreshAppConfig",
+    "GitHubRepo",
 ]
 
 
-class CamelCaseSettings(BaseSettings):
-    """Base class for Pydantic settings supporting camel-case.
+class GitHubCiAppConfig(BaseModel):
+    """Configuration for GitHub CI app functionality if it is enabled."""
 
-    This base class also forbids all extra attributes. It should be used as
-    the base class (possibly indirectly) for all Gafaelfawr configuration
-    models that support environment variable overrides.
-    """
-
-    model_config = SettingsConfigDict(
+    model_config = ConfigDict(
         alias_generator=AliasGenerator(validation_alias=to_camel),
         extra="forbid",
         validate_by_name=True,
     )
-
-
-class EnvFirstSettings(CamelCaseSettings):
-    """Base class for Pydantic settings with environment overrides.
-
-    Classes that inherit from this base class will prioritize environment
-    variables over arguments to the class constructor.
-    """
-
-    @override
-    @classmethod
-    def settings_customise_sources(
-        cls,
-        settings_cls: type[BaseSettings],
-        init_settings: PydanticBaseSettingsSource,
-        env_settings: PydanticBaseSettingsSource,
-        dotenv_settings: PydanticBaseSettingsSource,
-        file_secret_settings: PydanticBaseSettingsSource,
-    ) -> tuple[PydanticBaseSettingsSource, ...]:
-        """Override the sources of settings.
-
-        Deactivate :file:`.env` and secret file support, since Phalanx doesn't
-        use them. Allow environment variables to override init parameters,
-        since init parameters come from the YAML configuration file and we
-        want environment variables to take precedent.
-
-        Ideally, this code would use Pydantic's ``YamlConfigSettingsSource``,
-        but unfortunately it currently doesn't support overriding the path to
-        the configuration file dynamically, which is required by the test
-        suite.
-        """
-        return (env_settings, init_settings)
-
-
-_GitHubRepo = Annotated[str, Field(pattern=r"^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$")]
-"""Type alias for a GitHub fully-qualified repo name."""
-
-
-class GitHubCiAppConfig(EnvFirstSettings):
-    """Configuration for GitHub CI app functionality if it is enabled."""
 
     id: int = Field(
         ...,
@@ -94,7 +53,6 @@ class GitHubCiAppConfig(EnvFirstSettings):
             " https://github.com/organizations/lsst-sqre/settings/apps/mobu-ci-data-dev-lsst-cloud"
         ),
         examples=[123456],
-        validation_alias=AliasChoices("MOBU_GITHUB_CI_APP_ID", "id"),
     )
 
     private_key: str = Field(
@@ -115,9 +73,6 @@ class GitHubCiAppConfig(EnvFirstSettings):
             -----END RSA PRIVATE KEY-----
         """)
         ],
-        validation_alias=AliasChoices(
-            "MOBU_GITHUB_CI_APP_PRIVATE_KEY", "privateKey"
-        ),
     )
 
     webhook_secret: str = Field(
@@ -126,9 +81,6 @@ class GitHubCiAppConfig(EnvFirstSettings):
         description=(
             "Generated when the GitHub app was set up. You can find this"
             " in 1Password; check the Phalanx mobu values for more details."
-        ),
-        validation_alias=AliasChoices(
-            "MOBU_GITHUB_CI_APP_WEBHOOK_SECRET", "webhookSecret"
         ),
     )
 
@@ -156,7 +108,7 @@ class GitHubCiAppConfig(EnvFirstSettings):
     )
 
     accepted_github_repos: Annotated[
-        list[_GitHubRepo],
+        list[GitHubRepo],
         Field(
             title="Allowed GitHub repositories.",
             description=(
@@ -168,8 +120,14 @@ class GitHubCiAppConfig(EnvFirstSettings):
     ] = []
 
 
-class GitHubRefreshAppConfig(EnvFirstSettings):
+class GitHubRefreshAppConfig(BaseModel):
     """Configuration for GitHub refresh app functionality."""
+
+    model_config = ConfigDict(
+        alias_generator=AliasGenerator(validation_alias=to_camel),
+        extra="forbid",
+        validate_by_name=True,
+    )
 
     webhook_secret: str = Field(
         ...,
@@ -178,13 +136,10 @@ class GitHubRefreshAppConfig(EnvFirstSettings):
             "Generated when the GitHub app was set up. You can find this"
             " in 1Password; check the Phalanx mobu values for more details."
         ),
-        validation_alias=AliasChoices(
-            "MOBU_GITHUB_REFRESH_APP_WEBHOOK_SECRET", "webhookSecret"
-        ),
     )
 
     accepted_github_repos: Annotated[
-        list[_GitHubRepo],
+        list[GitHubRepo],
         Field(
             title="Allowed GitHub repositories.",
             description=(
@@ -196,15 +151,18 @@ class GitHubRefreshAppConfig(EnvFirstSettings):
     ] = []
 
 
-class Config(EnvFirstSettings):
+class Config(YamlBaseSettings):
     """Configuration for mobu."""
+
+    model_config = SettingsConfigDict(
+        env_nested_delimiter="__", env_prefix="MOBU_"
+    )
 
     alert_hook: SecretStr | None = Field(
         None,
         title="Slack alert webhook URL",
         description="Slack incoming webhook to which to send alerts",
         examples=["https://slack.example.com/ADFAW1452DAF41/"],
-        validation_alias=AliasChoices("MOBU_ALERT_HOOK", "alertHook"),
     )
 
     autostart: list[FlockConfig] = Field(
@@ -224,9 +182,6 @@ class Config(EnvFirstSettings):
             " get a token for the user"
         ),
         examples=["gt-vilSCi1ifK_MyuaQgMD2dQ.d6SIJhowv5Hs3GvujOyUig"],
-        validation_alias=AliasChoices(
-            "MOBU_GAFAELFAWR_TOKEN", "gafaelfawrToken"
-        ),
     )
 
     gafaelfawr_timeout: HumanTimedelta | None = Field(
@@ -295,7 +250,6 @@ class Config(EnvFirstSettings):
             " If this is more than one, then only user_spec user definitions"
             " will be allowed."
         ),
-        validation_alias=AliasChoices("MOBU_REPLICA_COUNT", "replicaCount"),
     )
 
     replica_index: int = Field(
@@ -306,7 +260,6 @@ class Config(EnvFirstSettings):
             " integer index, starting with 0 and counting up. This value is"
             " this instance's assigned index."
         ),
-        validation_alias=AliasChoices("MOBU_REPLICA_INDEX", "replicaIndex"),
     )
 
     sentry_dsn: str | None = Field(
@@ -316,7 +269,6 @@ class Config(EnvFirstSettings):
         examples=[
             "https://foo@bar.ingest.us.sentry.io/123456",
         ],
-        validation_alias=AliasChoices("MOBU_SENTRY_DSN", "mobuSentryDsn"),
     )
 
     sentry_environment: str = Field(
@@ -324,9 +276,6 @@ class Config(EnvFirstSettings):
         title="Sentry environment",
         description=(
             "The Sentry environment: https://docs.sentry.io/concepts/key-terms/environments/"
-        ),
-        validation_alias=AliasChoices(
-            "MOBU_SENTRY_ENVIRONMENT", "sentryEnvironment"
         ),
     )
 
@@ -340,9 +289,6 @@ class Config(EnvFirstSettings):
             " an error occurred will be sent."
         ),
         examples=[0, 0.5, "errors"],
-        validation_alias=AliasChoices(
-            "MOBU_SENTRY_TRACES_SAMPLE_CONFIG", "sentryTracesSampleConfig"
-        ),
     )
 
     slack_alerts: bool = Field(
@@ -354,19 +300,20 @@ class Config(EnvFirstSettings):
         ),
     )
 
+    @model_validator(mode="before")
     @classmethod
-    def from_file(cls, path: Path) -> Self:
-        """Construct a Configuration object from a configuration file.
+    def _validate_optional(cls, data: Any) -> Any:
+        """Remove unconfigured sub-models.
 
-        Parameters
-        ----------
-        path
-            Path to the configuration file in YAML.
-
-        Returns
-        -------
-        Config
-            The corresponding `Config` object.
+        Due to how the Helm :file:`values.yaml` file is documented, optional
+        components may be partially configured even when disabled. Delete
+        optional settings before validation if they are disabled so that
+        Pydantic validation isn't confused by the partial configuration.
+        Handle both the camel-case and the snake-case versions.
         """
-        with path.open("r") as f:
-            return cls.model_validate(yaml.safe_load(f))
+        if not isinstance(data, dict):
+            return data
+        for key, needed in (("githubCiApp", "id"), ("github_ci_app", "id")):
+            if data.get(key) is not None and not data[key].get(needed):
+                del data[key]
+        return data

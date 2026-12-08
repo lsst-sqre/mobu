@@ -58,7 +58,8 @@ class NubladoBusinessOptions(BusinessOptions):
     image: (
         NubladoImageByClass | NubladoImageByReference | NubladoImageByTag
     ) = Field(
-        default_factory=NubladoImageByClass, title="Nublado lab image to use"
+        default_factory=NubladoImageByClass,
+        title="Nublado lab image to use",
     )
 
     jitter: HumanTimedelta = Field(
