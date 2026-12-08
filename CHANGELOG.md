@@ -6,6 +6,14 @@ Find changes for the upcoming release in the project's [changelog.d](https://git
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-20.1.0'></a>
+## 20.1.0 (2026-12-08)
+
+### New features
+
+- Add `dp2` as a supported query set for `SIAQuerySetRunner` and `TAPQuerySetRunner`.
+- All configuration parameters, including the autostart configuration, can now be defined using camel-case. This matches the normal capitalization of settings for Helm charts. Snake case is still supported. The `business.options.image.image_class` parameter must be set as `class`, not `imageClass`, when using camel-case.
+
 <a id='changelog-20.0.0'></a>
 ## 20.0.0 (2026-12-07)
 
