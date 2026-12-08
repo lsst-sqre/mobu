@@ -18,7 +18,10 @@ from safir.testing.sentry import Captured
 
 import mobu
 from mobu.events import Events
-from mobu.models.business.tapquerysetrunner import TAPQuerySetRunnerOptions
+from mobu.models.business.tapquerysetrunner import (
+    TAPQuerySet,
+    TAPQuerySetRunnerOptions,
+)
 from mobu.models.user import AuthenticatedUser
 from mobu.services.business.tapquerysetrunner import TAPQuerySetRunner
 
@@ -195,7 +198,7 @@ async def test_failure(
 
 @pytest.mark.asyncio
 async def test_random_object(events: Events) -> None:
-    for query_set in ("dp0.1", "dp0.2"):
+    for query_set in (TAPQuerySet.DP01, TAPQuerySet.DP02):
         params_path = (
             Path(mobu.__file__).parent
             / "data"

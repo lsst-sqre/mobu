@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Literal, override
 
 from astropy.time import Time
@@ -12,9 +13,18 @@ from .base import BusinessConfig, BusinessData, BusinessOptions
 __all__ = [
     "SIABusinessData",
     "SIAQuery",
+    "SIAQuerySet",
     "SIAQuerySetRunnerConfig",
     "SIAQuerySetRunnerOptions",
 ]
+
+
+class SIAQuerySet(StrEnum):
+    """Supported query sets for the TAP query set runner."""
+
+    # Must be kept in sync with the directories under data/siaquerysetrunner.
+    DP02 = "dp02"
+    DP2 = "dp2"
 
 
 class SIAQuerySetRunnerOptions(BusinessOptions):
@@ -23,9 +33,9 @@ class SIAQuerySetRunnerOptions(BusinessOptions):
     dataset: str = Field("dp02", title="Data set to query", examples=["dp02"])
 
     query_set: str = Field(
-        "dp02",
-        title="Which query template set to use for a SIAQuerySetRunner",
-        examples=["dp02"],
+        SIAQuerySet.DP02,
+        title="Query template set to use",
+        examples=[SIAQuerySet.DP2],
     )
 
 
