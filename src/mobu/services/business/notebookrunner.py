@@ -97,7 +97,7 @@ class NotebookRunner[T: NotebookRunnerOptions](ABC, NubladoBusiness):
             logger=logger,
             flock=flock,
         )
-        self._config = config_dependency.config
+        self._config = config_dependency.config()
         self._notebook: Path | None = None
         self._notebook_paths: list[Path] | None = None
         self._repo_path: Path | None = None

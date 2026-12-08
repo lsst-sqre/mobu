@@ -57,7 +57,7 @@ class ProcessContext:
         self.http_client = http_client
         self.events = events
 
-        config = config_dependency.config
+        config = config_dependency.config()
         self.logger = structlog.get_logger("mobu")
         self.discovery_client = DiscoveryClient(http_client)
         self.gafaelfawr = GafaelfawrClient(
@@ -105,7 +105,7 @@ class Factory:
     ) -> None:
         self._context = context
         self._logger = logger or structlog.get_logger("mobu")
-        self._config = config_dependency.config
+        self._config = config_dependency.config()
 
     def create_slack_webhook_client(self) -> SlackWebhookClient | None:
         """Create a Slack webhook client if configured for Slack alerting.

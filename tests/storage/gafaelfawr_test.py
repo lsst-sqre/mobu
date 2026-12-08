@@ -17,7 +17,7 @@ from mobu.storage.gafaelfawr import GafaelfawrStorage
 
 @pytest.mark.asyncio
 async def test_generate_token() -> None:
-    config = config_dependency.config
+    config = config_dependency.config()
     user = User(username="bot-mobu-someuser", uidnumber=1234)
     scopes = ["exec:notebook"]
 
@@ -40,7 +40,7 @@ async def test_generate_token() -> None:
 
 @pytest.mark.asyncio
 async def test_groups() -> None:
-    config = config_dependency.config
+    config = config_dependency.config()
     groups = [Group(name="g_users", id=10000)]
     user = User(
         username="bot-mobu-someuser",

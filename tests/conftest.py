@@ -117,8 +117,8 @@ def config(
         )
 
     config_path = data.path(f"config/{request.param}.yaml")
-    config_dependency.set_path(config_path)
-    return config_dependency.config
+    config_dependency.set_config_path(config_path)
+    return config_dependency.config()
 
 
 @pytest.fixture
@@ -231,7 +231,7 @@ def slack(
 ) -> MockSlackWebhook:
     alert_hook = "https://slack.example.com/XXXX"
     monkeypatch.setenv("MOBU_ALERT_HOOK", alert_hook)
-    config_dependency.set_path(config_path("base"))
+    config_dependency.set_config_path(config_path("base"))
     return mock_slack_webhook(alert_hook, httpx2_mock)
 
 

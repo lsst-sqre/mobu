@@ -39,7 +39,7 @@ class CiManagerDependency:
         scopes: list[str],
     ) -> None:
         gafaelfawr_storage = GafaelfawrStorage(
-            config_dependency.config,
+            config_dependency.config(),
             base_context.process_context.gafaelfawr,
             base_context.process_context.logger,
         )

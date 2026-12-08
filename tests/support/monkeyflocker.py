@@ -55,7 +55,7 @@ async def _startup() -> None:
     mock_gafaelfawr = await register_mock_gafaelfawr(respx_mock)
     token = mock_gafaelfawr.create_token("bot-mobu", scopes=["admin:token"])
     os.environ["MOBU_GAFAELFAWR_TOKEN"] = token
-    config_dependency.config.gafaelfawr_token = token
+    config_dependency.config().gafaelfawr_token = token
     await register_mock_jupyter(respx_mock).__aenter__()
 
 

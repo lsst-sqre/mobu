@@ -92,7 +92,7 @@ class CiManager:
         gafaelfawr_storage: GafaelfawrStorage,
         logger: BoundLogger,
     ) -> None:
-        self._config = config_dependency.config
+        self._config = config_dependency.config()
         self._scopes = scopes
         self._users = users
         self._gafaelfawr = gafaelfawr_storage

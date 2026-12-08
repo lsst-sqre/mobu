@@ -40,7 +40,7 @@ pytestmark = pytest.mark.usefixtures("mock_jupyter")
 async def test_run(
     client: AsyncClient, mock_jupyter: MockJupyter, events: Events
 ) -> None:
-    token = config_dependency.config.gafaelfawr_token
+    token = config_dependency.config().gafaelfawr_token
     gafaelfawr = GafaelfawrClient()
 
     r = await client.put(
@@ -842,7 +842,7 @@ async def test_user_spec_groups(
     events: Events,
 ) -> None:
     gafaelfawr = GafaelfawrClient()
-    token = config_dependency.config.gafaelfawr_token
+    token = config_dependency.config().gafaelfawr_token
 
     r = await client.put(
         "/mobu/flocks",

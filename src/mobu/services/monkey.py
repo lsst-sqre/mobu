@@ -91,7 +91,7 @@ class Monkey:
         repo_manager: RepoManager,
         logger: BoundLogger,
     ) -> None:
-        self._config = config_dependency.config
+        self._config = config_dependency.config()
         self._name = name
         self._flock = flock
         self._restart = business_config.restart

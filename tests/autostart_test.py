@@ -2,27 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from unittest.mock import ANY
 
 import pytest
 from httpx2 import AsyncClient
 
-from mobu.dependencies.config import config_dependency
-
-from .support.config import config_path
 from .support.util import wait_for_flock_start
 
-# Use the Jupyter mock for all tests in this file.
-pytestmark = pytest.mark.usefixtures("mock_jupyter")
-
-
-@pytest.fixture(autouse=True)
-def _configure_autostart() -> Iterator[None]:
-    """Set up the autostart configuration."""
-    config_dependency.set_path(config_path("autostart"))
-    yield
-    config_dependency.set_path(config_path("base"))
+# Use the Jupyter mock and the autostart configuration for all tests in this
+# file.
+pytestmark = [
+    pytest.mark.parametrize("config", ["autostart"], indirect=True),
+    pytest.mark.usefixtures("mock_jupyter"),
+]
 
 
 @pytest.mark.asyncio
