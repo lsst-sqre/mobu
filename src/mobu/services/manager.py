@@ -53,7 +53,7 @@ class FlockManager:
         repo_manager: RepoManager,
         logger: BoundLogger,
     ) -> None:
-        self._config = config_dependency.config
+        self._config = config_dependency.config()
         self._gafaelfawr = gafaelfawr_storage
         self._discovery = discovery_client
         self._http_client = http_client

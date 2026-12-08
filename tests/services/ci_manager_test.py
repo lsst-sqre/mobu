@@ -31,7 +31,7 @@ def create_ci_manager(
     events: Events, users: list[User] | None = None
 ) -> CiManager:
     """Create a CiManger with appropriately mocked dependencies."""
-    config = config_dependency.config
+    config = config_dependency.config()
     scopes = [
         "exec:notebook",
         "exec:portal",

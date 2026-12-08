@@ -53,7 +53,7 @@ def create_app(
         suite when running mobu in a separate process to test monkeyflocker.
     """
     if load_config:
-        config = config_dependency.config
+        config = config_dependency.config()
 
         # Initialize Sentry.
         sentry_init(
@@ -93,7 +93,7 @@ def create_app(
         if startup:
             await startup
 
-        config = config_dependency.config
+        config = config_dependency.config()
 
         event_manager = config.metrics.make_manager()
         await event_manager.initialize()

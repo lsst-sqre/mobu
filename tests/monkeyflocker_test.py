@@ -34,7 +34,7 @@ business:
 @pytest.fixture
 def monkeyflocker_app(tmp_path: Path) -> Iterator[UvicornProcess]:
     """Run the application as a separate process for monkeyflocker access."""
-    config = config_dependency.config
+    config = config_dependency.config()
     assert config.gafaelfawr_token
     uvicorn = spawn_uvicorn(
         working_directory=tmp_path,
@@ -51,7 +51,7 @@ def test_start_report_refresh_stop(
     httpx2_mock: respx.Router,
 ) -> None:
     httpx2_mock.route(url__startswith=monkeyflocker_app.url).pass_through()
-    config = config_dependency.config
+    config = config_dependency.config()
     runner = CliRunner()
     spec_path = tmp_path / "spec.yaml"
     spec_path.write_text(FLOCK_CONFIG)
