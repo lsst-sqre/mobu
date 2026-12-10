@@ -102,6 +102,7 @@ jobs:
       # excludes them.
       # Upload docs:
       # - on pushes to main if *any* documentation content might have changed
+      # - on published releases
       # - on workflow dispatches
       # - on pushes to tickets/ branches if docs/ directory content changed
       - name: Upload to Docverse
@@ -114,6 +115,8 @@ jobs:
           comment-on-pr: "true"
         if: >-
           (github.event_name == 'push' && github.ref_name == 'main')
+          || (github.event_name == 'release'
+              && github.event.action == 'published')
           || (github.event_name == 'merge_group')
           || (github.event_name == 'workflow_dispatch')
           || (github.event_name == 'pull_request'
