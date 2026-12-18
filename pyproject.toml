@@ -33,7 +33,7 @@ dependencies = [
     "rubin-nublado-client>=17",
     "rubin-repertoire",
     "safir[kafka]>=16",
-    "sentry-sdk>=2.32",
+    "sentry-sdk>=3.1,<4",
     "shortuuid>=1",
     "structlog>=25",
     "uvicorn[standard]>=0.34",
@@ -197,3 +197,6 @@ new_fragment_template = "file:changelog.d/_template.md.jinja"
 skip_fragments = "_template.md.jinja"
 
 [tool.setuptools_scm]
+
+[tool.uv.sources]
+safir = { git = "https://github.com/lsst-sqre/safir", branch = "tickets/DM-57358" }
