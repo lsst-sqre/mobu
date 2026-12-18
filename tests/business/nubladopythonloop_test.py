@@ -291,11 +291,6 @@ async def test_hub_failed(
     }
     assert sentry_error["user"] == {"username": "bot-mobu-testuser2"}
 
-    (sentry_transaction,) = sentry_items.transactions
-    assert sentry_transaction["transaction"] == (
-        "NubladoPythonLoop - pre execute code"
-    )
-
     # Check events
     publisher = cast("MockEventPublisher", events.nublado_spawn_lab)
     published = publisher.published
@@ -372,11 +367,6 @@ async def test_spawn_timeout(
     (sentry_attachment,) = sentry_items.attachments
     assert sentry_attachment.filename == "spawn_log.txt"
 
-    (sentry_transaction,) = sentry_items.transactions
-    assert sentry_transaction["transaction"] == (
-        "NubladoPythonLoop - pre execute code"
-    )
-
 
 @pytest.mark.asyncio
 async def test_spawn_failed(
@@ -442,11 +432,6 @@ async def test_spawn_failed(
         "<ts> - Spawn failed!"
     )
 
-    (sentry_transaction,) = sentry_items.transactions
-    assert sentry_transaction["transaction"] == (
-        "NubladoPythonLoop - pre execute code"
-    )
-
 
 @pytest.mark.asyncio
 async def test_delete_timeout(
@@ -506,11 +491,6 @@ async def test_delete_timeout(
     }
     assert sentry_error["user"] == {"username": "bot-mobu-testuser1"}
 
-    (sentry_transaction,) = sentry_items.transactions
-    assert sentry_transaction["transaction"] == (
-        "NubladoPythonLoop - post execute code"
-    )
-
 
 @pytest.mark.asyncio
 async def test_code_exception(
@@ -563,11 +543,6 @@ async def test_code_exception(
         "status": "error",
     }
     assert sentry_error["user"] == {"username": "bot-mobu-testuser1"}
-
-    (sentry_transaction,) = sentry_items.transactions
-    assert sentry_transaction["transaction"] == (
-        "NubladoPythonLoop - Execute Python"
-    )
 
     # Check events
     publisher = cast("MockEventPublisher", events.nublado_python_execution)
@@ -659,11 +634,6 @@ async def test_long_error(
             assert error in sentry_attachment.bytes.decode()
         elif sentry_attachment.filename == "nublado_code.txt":
             assert sentry_attachment.bytes.decode() == code
-
-    (sentry_transaction,) = sentry_items.transactions
-    assert sentry_transaction["transaction"] == (
-        "NubladoPythonLoop - Execute Python"
-    )
 
 
 @pytest.mark.asyncio
@@ -827,11 +797,6 @@ async def test_ansi_error(
         "status": "error",
     }
     assert sentry_error["user"] == {"username": "bot-mobu-testuser1"}
-
-    (sentry_transaction,) = sentry_items.transactions
-    assert sentry_transaction["transaction"] == (
-        "NubladoPythonLoop - Execute Python"
-    )
 
 
 @pytest.mark.asyncio

@@ -9,7 +9,6 @@ from typing import override
 import pyvo
 import requests
 from rubin.repertoire import DiscoveryClient
-from safir.sentry import duration
 from sentry_sdk import set_context
 from structlog.stdlib import BoundLogger
 
@@ -17,7 +16,7 @@ from ...events import Events, TapQuery
 from ...exceptions import ServiceDiscoveryError, TAPClientError
 from ...models.business.tap import TAPBusinessData, TAPBusinessOptions
 from ...models.user import AuthenticatedUser
-from ...sentry import capturing_start_span, start_transaction
+from ...sentry import capturing_phase
 from .base import Business
 
 __all__ = ["TAPBusiness"]
@@ -83,36 +82,32 @@ class TAPBusiness[T: TAPBusinessOptions](Business[T], metaclass=ABCMeta):
 
     @override
     async def execute(self) -> None:
-        with start_transaction(
-            name=f"{self.name} - execute",
-            op="mobu.tap.execute",
-        ):
-            query = self.get_next_query()
-            with capturing_start_span(op="mobu.tap.execute_query") as span:
-                set_context(
-                    "query_info",
-                    {"query": query, "started_at": span.start_timestamp},
-                )
-                self._running_query = query
+        query = self.get_next_query()
+        with capturing_phase("mobu.tap.execute_query") as stopwatch:
+            set_context(
+                "query_info",
+                {"query": query, "started_at": stopwatch.started_at},
+            )
+            self._running_query = query
 
-                success = False
-                try:
-                    await self.run_query(query)
-                    success = True
-                finally:
-                    await self.events.tap_query.publish(
-                        payload=TapQuery(
-                            success=success,
-                            duration=duration(span),
-                            sync=self.options.sync,
-                            **self.common_event_attrs(),
-                        )
+            success = False
+            try:
+                await self.run_query(query)
+                success = True
+            finally:
+                await self.events.tap_query.publish(
+                    payload=TapQuery(
+                        success=success,
+                        duration=stopwatch.elapsed,
+                        sync=self.options.sync,
+                        **self.common_event_attrs(),
                     )
+                )
 
-                self._running_query = None
-                elapsed = duration(span).total_seconds()
+            self._running_query = None
+            elapsed = stopwatch.elapsed.total_seconds()
 
-            self.logger.info(f"Query finished after {elapsed} seconds")
+        self.logger.info(f"Query finished after {elapsed} seconds")
 
     async def run_query(self, query: str) -> None:
         """Run a TAP query either synchronously or asynchronously.
@@ -190,7 +185,7 @@ class TAPBusiness[T: TAPBusinessOptions](Business[T], metaclass=ABCMeta):
             TAP client object.
         """
         dataset = self.options.dataset
-        with capturing_start_span(op="make_client"):
+        with capturing_phase("make_client"):
             url = await self.discovery.url_for_data("tap", dataset)
             if not url:
                 msg = f"TAP for {dataset} not found in service discovery"

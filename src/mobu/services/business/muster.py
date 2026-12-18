@@ -4,14 +4,13 @@ from typing import override
 
 from httpx2 import AsyncClient, HTTPError, Response
 from rubin.repertoire import DiscoveryClient
-from safir.sentry import duration
 from structlog.stdlib import BoundLogger
 
 from ...events import Events, MusterExecution
 from ...exceptions import MusterError, MusterWebError
 from ...models.business.muster import MusterOptions
 from ...models.user import AuthenticatedUser
-from ...sentry import capturing_start_span, start_transaction
+from ...sentry import capturing_phase
 from .base import Business
 
 __all__ = ["MusterRunner"]
@@ -94,26 +93,23 @@ class MusterRunner(Business):
 
     @override
     async def execute(self) -> None:
-        with start_transaction(
-            name=f"{self.name} - execute", op="mobu.muster"
-        ):
-            with capturing_start_span(op="mobu.muster") as span:
-                success = False
-                try:
-                    await self._check_anonymous()
-                    await self._check_auth()
-                    await self._check_quota()
-                    await self._check_delegated()
-                    success = True
-                finally:
-                    event = MusterExecution(
-                        success=success,
-                        duration=duration(span),
-                        **self.common_event_attrs(),
-                    )
-                    await self.events.muster.publish(event)
-                elapsed = duration(span).total_seconds()
-            self.logger.info(f"Muster finished after {elapsed} seconds")
+        with capturing_phase("mobu.muster") as stopwatch:
+            success = False
+            try:
+                await self._check_anonymous()
+                await self._check_auth()
+                await self._check_quota()
+                await self._check_delegated()
+                success = True
+            finally:
+                event = MusterExecution(
+                    success=success,
+                    duration=stopwatch.elapsed,
+                    **self.common_event_attrs(),
+                )
+                await self.events.muster.publish(event)
+            elapsed = stopwatch.elapsed.total_seconds()
+        self.logger.info(f"Muster finished after {elapsed} seconds")
 
     async def _check_anonymous(self) -> None:
         """Check anonymous queries to Muster.

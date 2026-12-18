@@ -29,6 +29,9 @@ Python internal API
 .. automodapi:: mobu.status
    :include-all-objects:
 
+.. automodapi:: mobu.stopwatch
+   :include-all-objects:
+
 .. automodapi:: mobu.dependencies.config
    :include-all-objects:
 

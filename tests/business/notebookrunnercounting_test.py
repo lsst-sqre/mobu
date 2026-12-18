@@ -691,11 +691,6 @@ async def test_invalid_repo_config(
     }
     assert sentry_error["user"] == {"username": "bot-mobu-testuser1"}
 
-    (sentry_transaction,) = sentry_items.transactions
-    assert sentry_transaction["transaction"] == (
-        "NotebookRunnerCounting - startup"
-    )
-
 
 @pytest.mark.asyncio
 async def test_alert(
@@ -802,11 +797,6 @@ async def test_alert(
     (sentry_attachment,) = sentry_items.attachments
     assert sentry_attachment.filename == "nublado_error.txt"
     assert "KeyError: 'nothing'" in sentry_attachment.bytes.decode()
-
-    (sentry_transaction,) = sentry_items.transactions
-    assert sentry_transaction["transaction"] == (
-        "NotebookRunnerCounting - Execute notebook"
-    )
 
     # Check events
     common = {

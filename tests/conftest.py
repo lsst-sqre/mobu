@@ -17,11 +17,7 @@ from rubin.gafaelfawr import MockGafaelfawr, register_mock_gafaelfawr
 from rubin.nublado.client import MockJupyter, register_mock_jupyter
 from rubin.repertoire import Discovery, register_mock_discovery
 from safir.testing.data import Data
-from safir.testing.sentry import (
-    Captured,
-    capture_events_fixture,
-    sentry_init_fixture,
-)
+from safir.testing.sentry import Captured, capture_sentry
 from safir.testing.slack import MockSlackWebhook, mock_slack_webhook
 
 from mobu import main
@@ -30,7 +26,7 @@ from mobu.dependencies.config import config_dependency
 from mobu.dependencies.context import context_dependency
 from mobu.events import Events
 from mobu.exceptions import SubprocessError
-from mobu.sentry import before_send, send_all_error_transactions
+from mobu.sentry import sentry_init
 from mobu.services.business.gitlfs import GitLFSBusiness
 from mobu.services.business.nublado import _GET_IMAGE, _GET_NODE
 
@@ -298,15 +294,9 @@ def github_mocker() -> Iterator[GitHubMocker]:
 
 
 @pytest.fixture
-def sentry_items(
-    monkeypatch: pytest.MonkeyPatch,
-) -> Generator[Captured]:
-    """Mock Sentry transport and yield a list that will contain all events."""
-    with sentry_init_fixture() as init:
-        init(
-            traces_sample_rate=1.0,
-            before_send=before_send,
-            before_send_transaction=send_all_error_transactions,
-        )
-        events = capture_events_fixture(monkeypatch)
-        yield events()
+def sentry_items(monkeypatch: pytest.MonkeyPatch) -> Generator[Captured]:
+    """Capture everything that would be sent to Sentry."""
+    monkeypatch.setenv("SENTRY_DSN", "https://key@sentry.example.com/1")
+    monkeypatch.setenv("SENTRY_ENVIRONMENT", "pytest")
+    with capture_sentry(sentry_init) as items:
+        yield items

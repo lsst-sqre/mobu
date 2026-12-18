@@ -45,6 +45,3 @@ forever.
 
 WEBSOCKET_OPEN_TIMEOUT = 60
 """How long to wait for a WebSocket connection to open (in seconds)."""
-
-SENTRY_ERRORED_KEY = "errored"
-"""Tag name to set on transactions that had exceptions."""

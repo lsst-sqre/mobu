@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from structlog.stdlib import BoundLogger
 
 from ..models.repo import ClonedRepoInfo
-from ..sentry import capturing_start_span
+from ..sentry import capturing_phase
 from ..storage.git import Git
 
 __all__ = ["RepoManager"]
@@ -107,7 +107,7 @@ class RepoManager:
             # If not, clone the repo
             logger.info("Cloning repo")
             repo_dir = TemporaryDirectory(delete=False, dir=self._dir.name)
-            with capturing_start_span(op="clone_repo"):
+            with capturing_phase("clone_repo"):
                 git = Git(logger=self._logger)
                 git.repo = Path(repo_dir.name)
                 await git.clone(url, repo_dir.name)

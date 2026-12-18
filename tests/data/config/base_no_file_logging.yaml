@@ -1,5 +1,4 @@
 slackAlerts: true
-sentryEnvironment: "pytest"
 replicaCount: 1
 replicaIndex: 0
 metrics:

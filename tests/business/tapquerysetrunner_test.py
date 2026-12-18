@@ -133,9 +133,6 @@ async def test_setup_error(
     }
     assert sentry_error["user"] == {"username": "bot-mobu-tapuser"}
 
-    (sentry_transaction,) = sentry_items.transactions
-    assert sentry_transaction["transaction"] == "TAPQuerySetRunner - startup"
-
 
 @pytest.mark.asyncio
 async def test_failure(
@@ -176,9 +173,6 @@ async def test_failure(
         "phase": "mobu.tap.execute_query",
     }
     assert sentry_error["user"] == {"username": "bot-mobu-testuser1"}
-
-    (sentry_transaction,) = sentry_items.transactions
-    assert sentry_transaction["transaction"] == "TAPQuerySetRunner - execute"
 
     # Confirm metrics events
     published = cast("MockEventPublisher", events.tap_query).published
