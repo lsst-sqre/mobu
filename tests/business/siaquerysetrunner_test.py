@@ -128,9 +128,6 @@ async def test_setup_error(
     }
     assert sentry_error["user"] == {"username": "bot-mobu-siauser"}
 
-    (sentry_transaction,) = sentry_items.transactions
-    assert sentry_transaction["transaction"] == "SIAQuerySetRunner - startup"
-
 
 @pytest.mark.asyncio
 async def test_failure(
@@ -171,9 +168,6 @@ async def test_failure(
         "phase": "mobu.sia.search",
     }
     assert sentry_error["user"] == {"username": "bot-mobu-testuser1"}
-
-    (sentry_transaction,) = sentry_items.transactions
-    assert sentry_transaction["transaction"] == "SIAQuerySetRunner - execute"
 
     # Confirm metrics events
     published = cast("MockEventPublisher", events.sia_query).published

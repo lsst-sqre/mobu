@@ -12,7 +12,6 @@ import pyvo
 import requests
 import yaml
 from rubin.repertoire import DiscoveryClient
-from safir.sentry import duration
 from sentry_sdk import set_context
 from structlog.stdlib import BoundLogger
 
@@ -25,7 +24,7 @@ from ...models.business.siaquerysetrunner import (
     SIAQuerySetRunnerOptions,
 )
 from ...models.user import AuthenticatedUser
-from ...sentry import capturing_start_span, start_transaction
+from ...sentry import capturing_phase
 from .base import Business
 
 __all__ = ["SIAQuerySetRunner"]
@@ -99,46 +98,40 @@ class SIAQuerySetRunner(Business):
 
     @override
     async def execute(self) -> None:
-        with start_transaction(
-            name=f"{self.name} - execute",
-            op="mobu.sia.search",
-        ):
-            query = self.get_next_query()
-            with capturing_start_span(op="mobu.sia.search") as span:
-                set_context(
-                    "query_info",
-                    {"query": str(query), "started_at": span.start_timestamp},
+        query = self.get_next_query()
+        with capturing_phase("mobu.sia.search") as stopwatch:
+            set_context(
+                "query_info",
+                {"query": str(query), "started_at": stopwatch.started_at},
+            )
+            self._running_query = query
+
+            success = False
+            try:
+                client = self._client
+                if not client:
+                    raise RuntimeError("SIAQuerySetRunner startup never ran")
+                self.logger.info(f"Running SIA query: {query}")
+                loop = asyncio.get_event_loop()
+
+                await loop.run_in_executor(
+                    self._pool,
+                    lambda: client.search(**query.to_pyvo_sia_params()),
                 )
-                self._running_query = query
-
-                success = False
-                try:
-                    client = self._client
-                    if not client:
-                        raise RuntimeError(
-                            "SIAQuerySetRunner startup never ran"
-                        )
-                    self.logger.info(f"Running SIA query: {query}")
-                    loop = asyncio.get_event_loop()
-
-                    await loop.run_in_executor(
-                        self._pool,
-                        lambda: client.search(**query.to_pyvo_sia_params()),
+                success = True
+            finally:
+                await self.events.sia_query.publish(
+                    payload=SIAQueryEvent(
+                        success=success,
+                        duration=stopwatch.elapsed,
+                        **self.common_event_attrs(),
                     )
-                    success = True
-                finally:
-                    await self.events.sia_query.publish(
-                        payload=SIAQueryEvent(
-                            success=success,
-                            duration=duration(span),
-                            **self.common_event_attrs(),
-                        )
-                    )
+                )
 
-                self._running_query = None
-                elapsed = duration(span).total_seconds()
+            self._running_query = None
+            elapsed = stopwatch.elapsed.total_seconds()
 
-            self.logger.info(f"Query finished after {elapsed} seconds")
+        self.logger.info(f"Query finished after {elapsed} seconds")
 
     @override
     def dump(self) -> SIABusinessData:
@@ -160,7 +153,7 @@ class SIAQuerySetRunner(Business):
             SIA2Service client object.
         """
         dataset = self.options.dataset
-        with capturing_start_span(op="make_client"):
+        with capturing_phase("make_client"):
             url = await self.discovery.url_for_data("sia", dataset)
             if not url:
                 msg = f"SIA for {dataset} not found in service discovery"

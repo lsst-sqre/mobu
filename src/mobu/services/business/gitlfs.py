@@ -9,14 +9,13 @@ from typing import override
 from urllib.parse import urlsplit
 
 from rubin.repertoire import DiscoveryClient
-from safir.sentry import duration
 from structlog.stdlib import BoundLogger
 
 from ...events import Events, GitLfsCheck
 from ...exceptions import ComparisonError
 from ...models.business.gitlfs import GitLFSBusinessOptions
 from ...models.user import AuthenticatedUser
-from ...sentry import capturing_start_span, start_transaction
+from ...sentry import capturing_phase
 from ...storage.git import Git
 from .base import Business
 
@@ -83,26 +82,22 @@ class GitLFSBusiness(Business):
         Each time through the loop, the entire set of repositories is
         created anew.
         """
-        with start_transaction(
-            name=f"{self.name} - execute",
-            op="mobu.gitlfs.check",
-        ):
-            self.logger.info("Running Git-LFS check...")
-            event = GitLfsCheck(success=False, **self.common_event_attrs())
-            try:
-                with capturing_start_span(op="mobu.gitlfs.check") as span:
-                    await self._git_lfs_check()
-                span_duration = duration(span)
-                elapsed = span_duration.total_seconds()
-                self.logger.info(f"...Git-LFS check finished after {elapsed}s")
+        self.logger.info("Running Git-LFS check...")
+        event = GitLfsCheck(success=False, **self.common_event_attrs())
+        try:
+            with capturing_phase("mobu.gitlfs.check") as stopwatch:
+                await self._git_lfs_check()
+            duration = stopwatch.elapsed
+            elapsed = duration.total_seconds()
+            self.logger.info(f"...Git-LFS check finished after {elapsed}s")
 
-                event.duration = span_duration
-                event.success = True
-            except:
-                event.success = False
-                raise
-            finally:
-                await self.events.git_lfs_check.publish(event)
+            event.duration = duration
+            event.success = True
+        except:
+            event.success = False
+            raise
+        finally:
+            await self.events.git_lfs_check.publish(event)
 
     def _git(self, repo: Path) -> Git:
         """Return a configured Git client for a specified repo path.
@@ -120,26 +115,26 @@ class GitLFSBusiness(Business):
         self._uuid = uuid.uuid4().hex
         with tempfile.TemporaryDirectory() as working_dir:
             self._working_dir = Path(working_dir)
-            with capturing_start_span(op="create origin repo"):
+            with capturing_phase("create origin repo"):
                 await self._create_origin_repo()
-            with capturing_start_span(op="populate origin repo"):
+            with capturing_phase("populate origin repo"):
                 await self._populate_origin_repo()
-            with capturing_start_span(op="create checkout repo"):
+            with capturing_phase("create checkout repo"):
                 await self._create_checkout_repo()
-            with capturing_start_span(op="add LFS-tracked assets"):
+            with capturing_phase("add LFS-tracked assets"):
                 await self._add_lfs_assets()
             git = self._git(repo=Path(self._working_dir / "checkout"))
-            with capturing_start_span(op="add git credentials"):
+            with capturing_phase("add git credentials"):
                 await self._add_credentials(git)
-            with capturing_start_span(op="push LFS-tracked assets"):
+            with capturing_phase("push LFS-tracked assets"):
                 await git.push("origin", "main")
-            with capturing_start_span(op="remove git credentials"):
+            with capturing_phase("remove git credentials"):
                 Path(self._working_dir / ".git_credentials").unlink()
-            with capturing_start_span(op="verify origin contents"):
+            with capturing_phase("verify origin contents"):
                 await self._verify_origin_contents()
-            with capturing_start_span(op="create clone repo with asset"):
+            with capturing_phase("create clone repo with asset"):
                 await self._create_clone_repo()
-            with capturing_start_span(op="verify asset contents"):
+            with capturing_phase("verify asset contents"):
                 await self._verify_asset_contents()
 
     async def _create_origin_repo(self) -> None:
@@ -192,9 +187,9 @@ class GitLFSBusiness(Business):
     async def _add_lfs_assets(self) -> None:
         checkout_path = Path(self._working_dir / "checkout")
         git = self._git(repo=checkout_path)
-        with capturing_start_span(op="install git lfs to checkout repo"):
+        with capturing_phase("install git lfs to checkout repo"):
             await self._install_git_lfs(git)
-        with capturing_start_span(op="add lfs data to checkout repo"):
+        with capturing_phase("add lfs data to checkout repo"):
             await self._add_git_lfs_data(git)
         asset_path = Path(checkout_path / "assets")
         asset_path.mkdir()
@@ -221,7 +216,7 @@ class GitLFSBusiness(Business):
     async def _add_git_lfs_data(self, git: Git) -> None:
         if git.repo is None:
             raise ValueError("Git client repository cannot be 'None'")
-        with capturing_start_span(op="git attribute installation"):
+        with capturing_phase("git attribute installation"):
             shutil.copyfile(
                 Path(self._package_data / "gitattributes"),
                 Path(git.repo / ".gitattributes"),

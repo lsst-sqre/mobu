@@ -13,9 +13,7 @@ import sentry_sdk
 from rubin.nublado.client import JupyterLabSession, NubladoClient
 from rubin.repertoire import DiscoveryClient
 from safir.datetime import format_datetime_for_logging
-from safir.sentry import duration
 from sentry_sdk import set_tag
-from sentry_sdk.tracing import Span
 from structlog.stdlib import BoundLogger
 
 from ...constants import NOTEBOOK_SETUP_TIMEOUT
@@ -31,7 +29,8 @@ from ...models.business.nublado import (
     RunningImage,
 )
 from ...models.user import AuthenticatedUser
-from ...sentry import capturing_start_span, start_transaction
+from ...sentry import capturing_phase
+from ...stopwatch import Stopwatch
 from .base import Business
 
 __all__ = ["NubladoBusiness", "ProgressLogMessage"]
@@ -136,10 +135,6 @@ class NubladoBusiness[T: NubladoBusinessOptions](
         self._node: str | None = None
         self._random = SystemRandom()
 
-        # We want multiple transactions for each call to execute (one for each
-        # notebook in a NotebookRunner business, for example)
-        self.execute_transaction = False
-
     @abstractmethod
     async def execute_code(self, session: JupyterLabSession) -> None:
         """Execute some code inside the Jupyter lab.
@@ -161,11 +156,8 @@ class NubladoBusiness[T: NubladoBusinessOptions](
 
     @override
     async def startup(self) -> None:
-        # We need to start a span around this transaction becaues if we don't,
-        # the nested transaction shows up as "No instrumentation" in the
-        # enclosing transaction in the Sentry UI.
         if self.options.jitter:
-            with capturing_start_span(op="pre_login_delay"):
+            with capturing_phase("pre_login_delay"):
                 max_delay = self.options.jitter.total_seconds()
                 delay = self._random.uniform(0, max_delay)
                 if not await self.pause(timedelta(seconds=delay)):
@@ -180,26 +172,18 @@ class NubladoBusiness[T: NubladoBusinessOptions](
 
     @override
     async def execute(self) -> None:
-        with start_transaction(
-            name=f"{self.name} - pre execute code",
-            op=f"mobu.{self.name}.pre_execute_code",
-        ):
-            if self.options.delete_lab or await self._client.is_lab_stopped():
-                self._image = None
-                set_tag("image_description", None)
-                set_tag("image_reference", None)
-                if not await self.spawn_lab():
-                    return
-            await self.lab_login()
+        if self.options.delete_lab or await self._client.is_lab_stopped():
+            self._image = None
+            set_tag("image_description", None)
+            set_tag("image_reference", None)
+            if not await self.spawn_lab():
+                return
+        await self.lab_login()
         async with self.open_session() as session:
             await self.execute_code(session)
-        with start_transaction(
-            name=f"{self.name} - post execute code",
-            op=f"mobu.{self.name}.post_execute_code",
-        ):
-            if self.options.delete_lab:
-                await self.hub_login()
-                await self.delete_lab()
+        if self.options.delete_lab:
+            await self.hub_login()
+            await self.delete_lab()
 
     async def execution_idle(self) -> bool:
         """Pause between each unit of work execution.
@@ -208,7 +192,7 @@ class NubladoBusiness[T: NubladoBusinessOptions](
         subclasses in `execute_code` in between each block of code that is
         executed.
         """
-        with capturing_start_span(op="execution_idle"):
+        with capturing_phase("execution_idle"):
             return await self.pause(self.options.execution_idle_time)
 
     @override
@@ -223,25 +207,25 @@ class NubladoBusiness[T: NubladoBusinessOptions](
             jitter = self.options.jitter.total_seconds()
             delay_seconds = self._random.uniform(0, jitter)
             delay = timedelta(seconds=delay_seconds)
-            with capturing_start_span(op="idle"):
+            with capturing_phase("idle"):
                 await self.pause(self.options.idle_time + delay)
         else:
             await super().idle()
 
     async def hub_login(self) -> None:
         self.logger.info("Logging in to hub")
-        with capturing_start_span(op="hub_login"):
+        with capturing_phase("hub_login"):
             await self._client.auth_to_hub()
 
     async def spawn_lab(self) -> bool:
-        with capturing_start_span(op="spawn_lab") as span:
+        with capturing_phase("spawn_lab") as stopwatch:
             try:
-                result = await self._spawn_lab(span)
+                result = await self._spawn_lab(stopwatch)
             except:
                 await self.events.nublado_spawn_lab.publish(
                     NubladoSpawnLab(
                         success=False,
-                        duration=duration(span),
+                        duration=stopwatch.elapsed,
                         **self.common_event_attrs(),
                     )
                 )
@@ -249,13 +233,13 @@ class NubladoBusiness[T: NubladoBusinessOptions](
         await self.events.nublado_spawn_lab.publish(
             NubladoSpawnLab(
                 success=True,
-                duration=duration(span),
+                duration=stopwatch.elapsed,
                 **self.common_event_attrs(),
             )
         )
         return result
 
-    async def _spawn_lab(self, span: Span) -> bool:
+    async def _spawn_lab(self, stopwatch: Stopwatch) -> bool:
         timeout = self.options.spawn_timeout
         await self._client.spawn_lab(self.options.image)
 
@@ -293,7 +277,7 @@ class NubladoBusiness[T: NubladoBusinessOptions](
             filename="spawn_log.txt",
             bytes=self.remove_ansi_escapes(log).encode(),
         )
-        spawn_duration = duration(span)
+        spawn_duration = stopwatch.elapsed
         if spawn_duration > timeout:
             elapsed_seconds = round(spawn_duration.total_seconds())
             msg = f"Lab did not spawn after {elapsed_seconds}s"
@@ -302,7 +286,7 @@ class NubladoBusiness[T: NubladoBusinessOptions](
 
     async def lab_login(self) -> None:
         self.logger.info("Logging in to lab")
-        with capturing_start_span(op="lab_login"):
+        with capturing_phase("lab_login"):
             await self._client.auth_to_lab()
 
     @asynccontextmanager
@@ -313,16 +297,16 @@ class NubladoBusiness[T: NubladoBusinessOptions](
         opts: dict[str, Any] = {
             "max_websocket_size": self.options.max_websocket_message_size
         }
-        create_session_cm = capturing_start_span(op="create_session")
+        create_session_cm = capturing_phase("create_session")
         create_session_cm.__enter__()
         async with self._client.lab_session(notebook, **opts) as session:
             create_session_cm.__exit__(None, None, None)
-            with capturing_start_span(op="execute_setup"):
+            with capturing_phase("execute_setup"):
                 await self.setup_session(session)
             yield session
             await self.lab_login()
             self.logger.info("Deleting lab session")
-            delete_session_cm = capturing_start_span(op="delete_session")
+            delete_session_cm = capturing_phase("delete_session")
             delete_session_cm.__enter__()
         delete_session_cm.__exit__(None, None, None)
         self._node = None
@@ -357,14 +341,14 @@ class NubladoBusiness[T: NubladoBusinessOptions](
             await session.run_python(code, timeout=timeout)
 
     async def delete_lab(self) -> None:
-        with capturing_start_span(op="delete_lab") as span:
+        with capturing_phase("delete_lab") as stopwatch:
             try:
                 result = await self._delete_lab()
             except:
                 await self.events.nublado_delete_lab.publish(
                     NubladoDeleteLab(
                         success=False,
-                        duration=duration(span),
+                        duration=stopwatch.elapsed,
                         **self.common_event_attrs(),
                     )
                 )
@@ -375,7 +359,7 @@ class NubladoBusiness[T: NubladoBusinessOptions](
             await self.events.nublado_delete_lab.publish(
                 NubladoDeleteLab(
                     success=True,
-                    duration=duration(span),
+                    duration=stopwatch.elapsed,
                     **self.common_event_attrs(),
                 )
             )

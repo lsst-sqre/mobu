@@ -14,6 +14,7 @@ from fastapi.openapi.utils import get_openapi
 from safir.fastapi import ClientRequestError, client_request_error_handler
 from safir.logging import Profile, configure_logging, configure_uvicorn_logging
 from safir.middleware.x_forwarded import XForwardedMiddleware
+from safir.sentry import should_enable_sentry
 from safir.slack.webhook import SlackRouteErrorHandler
 
 from mobu.sentry import sentry_init
@@ -56,11 +57,7 @@ def create_app(
         config = config_dependency.config()
 
         # Initialize Sentry.
-        sentry_init(
-            dsn=config.sentry_dsn,
-            env=config.sentry_environment,
-            traces_sample_config=config.sentry_traces_sample_config,
-        )
+        sentry_init()
 
         # Configure logging.
         configure_logging(
@@ -69,9 +66,8 @@ def create_app(
         if config.log_profile == Profile.production:
             configure_uvicorn_logging(config.log_level)
         logger = structlog.get_logger("mobu")
-        logger.info(
-            "Initialized Sentry", environment=config.sentry_environment
-        )
+        if should_enable_sentry():
+            logger.info("Initialized Sentry")
 
         # Enable Slack alerting for uncaught exceptions.
         if config.slack_alerts and config.alert_hook:

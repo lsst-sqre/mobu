@@ -4,7 +4,6 @@ This business pattern will clone a Git repo full of notebooks, iterate through
 the notebooks, and run them on the remote Nublado lab.
 """
 
-import contextlib
 import json
 import random
 from abc import ABC, abstractmethod
@@ -18,9 +17,7 @@ from typing import Any, override
 import yaml
 from rubin.nublado.client import CodeContext, JupyterLabSession, NubladoError
 from rubin.repertoire import DiscoveryClient
-from safir.sentry import duration
 from sentry_sdk import set_context, set_tag
-from sentry_sdk.tracing import Span, Transaction
 from structlog.stdlib import BoundLogger
 
 from ...constants import GITHUB_REPO_CONFIG_PATH
@@ -33,10 +30,11 @@ from ...models.business.notebookrunner import (
 )
 from ...models.repo import RepoConfig
 from ...models.user import AuthenticatedUser
-from ...sentry import capturing_start_span, start_transaction
+from ...sentry import capturing_phase
 from ...services.business.base import CommonEventAttrs
 from ...services.notebook_finder import NotebookFinder
 from ...services.repo import RepoManager
+from ...stopwatch import Stopwatch
 from .nublado import NubladoBusiness
 
 __all__ = ["ExecutionIteration", "NotebookRunner"]
@@ -180,7 +178,7 @@ class NotebookRunner[T: NotebookRunnerOptions](ABC, NubladoBusiness):
         self.refreshing = False
 
     async def find_notebooks(self) -> set[Path]:
-        with capturing_start_span(op="find_notebooks"):
+        with capturing_phase("find_notebooks"):
             if self._repo_path is None:
                 raise NotebookRepositoryError(
                     "Repository directory must be set", self.user.username
@@ -208,7 +206,7 @@ class NotebookRunner[T: NotebookRunnerOptions](ABC, NubladoBusiness):
         return self._notebook_paths.pop()
 
     def read_notebook(self, notebook: Path) -> list[dict[str, Any]]:
-        with capturing_start_span(op="read_notebook"):
+        with capturing_phase("read_notebook"):
             try:
                 notebook_text = notebook.read_text()
                 cells = json.loads(notebook_text)["cells"]
@@ -258,20 +256,6 @@ class NotebookRunner[T: NotebookRunnerOptions](ABC, NubladoBusiness):
     def execution_iterator(self) -> ExecutionIteration:
         """Return an iterator to control sets of code executions."""
 
-    @contextlib.contextmanager
-    def trace_notebook(
-        self, notebook: str, iteration: str
-    ) -> Iterator[Transaction | Span]:
-        """Set up tracing context for executing a notebook."""
-        notebook_info = {"notebook": notebook, "iteration": iteration}
-        with start_transaction(
-            name=f"{self.name} - Execute notebook",
-            op="mobu.notebookrunner.execute_notebook",
-        ) as span:
-            set_tag("notebook", notebook)
-            set_context("notebook_info", notebook_info)
-            yield span
-
     async def execute_notebook(
         self, session: JupyterLabSession, iteration: str
     ) -> None:
@@ -281,37 +265,41 @@ class NotebookRunner[T: NotebookRunnerOptions](ABC, NubladoBusiness):
         msg = f"Notebook {self._notebook.name} iteration {iteration}"
         logger.info(msg)
 
-        with self.trace_notebook(
-            notebook=relative_notebook, iteration=iteration
-        ) as span:
-            try:
-                cells = self.read_notebook(self._notebook)
+        notebook_info = {
+            "notebook": relative_notebook,
+            "iteration": iteration,
+        }
+        set_tag("notebook", relative_notebook)
+        set_context("notebook_info", notebook_info)
+        stopwatch = Stopwatch()
+        try:
+            cells = self.read_notebook(self._notebook)
 
-                # We want to wait if the notebook is totally empty so we don't
-                # spin out of control on empty notebooks
-                logger.warning("empty notebook")
-                if not cells:
-                    await self.execution_idle()
-                for cell in cells:
-                    code = "".join(cell["source"])
-                    cell_id = cell.get("id") or cell["_index"]
-                    ctx = CodeContext(
-                        notebook=relative_notebook,
-                        cell=cell_id,
-                        cell_number=f"#{cell['_index']}",
-                    )
-                    await self.execute_cell(session, code, cell_id, ctx)
-                    if not await self.execution_idle():
-                        break
-            except:
-                await self._publish_notebook_event(
-                    duration=duration(span), success=False
+            # We want to wait if the notebook is totally empty so we don't
+            # spin out of control on empty notebooks
+            logger.warning("empty notebook")
+            if not cells:
+                await self.execution_idle()
+            for cell in cells:
+                code = "".join(cell["source"])
+                cell_id = cell.get("id") or cell["_index"]
+                ctx = CodeContext(
+                    notebook=relative_notebook,
+                    cell=cell_id,
+                    cell_number=f"#{cell['_index']}",
                 )
-                raise
+                await self.execute_cell(session, code, cell_id, ctx)
+                if not await self.execution_idle():
+                    break
+        except:
+            await self._publish_notebook_event(
+                duration=stopwatch.elapsed, success=False
+            )
+            raise
 
         logger.info(f"Success running notebook {self._notebook.name}")
         await self._publish_notebook_event(
-            duration=duration(span), success=True
+            duration=stopwatch.elapsed, success=True
         )
         if not self._notebook_paths:
             self.logger.info("Done with this cycle of notebooks")
@@ -368,14 +356,7 @@ class NotebookRunner[T: NotebookRunnerOptions](ABC, NubladoBusiness):
             "cell_number": context.cell_number,
         }
         set_context("cell_info", cell_info)
-        with capturing_start_span(op="execute_cell") as span:
-            # The scope context only appears on the transaction, and not on
-            # individual spans. Since the cell info will be different for
-            # different spans, we need to set this data directly on the span.
-            # We have to set it in the context too so that it shows up in any
-            # exception events. Unfortuantely, span data is not included in
-            # exception events.
-            span.set_data("cell_info", cell_info)
+        with capturing_phase("execute_cell") as stopwatch:
             self._running_code = code
             try:
                 reply = await session.run_python(
@@ -384,7 +365,7 @@ class NotebookRunner[T: NotebookRunnerOptions](ABC, NubladoBusiness):
             except Exception as e:
                 await self._publish_cell_event(
                     cell_id=cell_id,
-                    duration=duration(span),
+                    duration=stopwatch.elapsed,
                     success=False,
                 )
                 if isinstance(e, NubladoError):
@@ -395,20 +376,20 @@ class NotebookRunner[T: NotebookRunnerOptions](ABC, NubladoBusiness):
                     f"{type(e).__name__}: {e!s}",
                     self.user.username,
                     context=context,
-                    started_at=span.timestamp,
+                    started_at=stopwatch.started_at,
                 ) from e
             finally:
                 self._running_code = None
         self.logger.info("Cell result", result=reply)
         await self._publish_cell_event(
-            cell_id=cell_id, duration=duration(span), success=True
+            cell_id=cell_id, duration=stopwatch.elapsed, success=True
         )
 
     async def notebook_idle(self) -> bool:
         """Pause between each notebook execution."""
         idle_time = self.options.notebook_idle_time
         self.logger.debug("notebook_idle", idle_time=idle_time)
-        with capturing_start_span(op="notebook_idle"):
+        with capturing_phase("notebook_idle"):
             return await self.pause(idle_time)
 
     @override

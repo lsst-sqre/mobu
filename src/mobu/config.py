@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from textwrap import dedent
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from pydantic import (
     AliasGenerator,
@@ -260,35 +260,6 @@ class Config(YamlBaseSettings):
             " integer index, starting with 0 and counting up. This value is"
             " this instance's assigned index."
         ),
-    )
-
-    sentry_dsn: str | None = Field(
-        None,
-        title="Sentry DSN",
-        description="The Sentry DSN: https://docs.sentry.io/platforms/python/#configure",
-        examples=[
-            "https://foo@bar.ingest.us.sentry.io/123456",
-        ],
-    )
-
-    sentry_environment: str = Field(
-        ...,
-        title="Sentry environment",
-        description=(
-            "The Sentry environment: https://docs.sentry.io/concepts/key-terms/environments/"
-        ),
-    )
-
-    sentry_traces_sample_config: float | Literal["errors"] = Field(
-        0,
-        title="Sentry traces sample config",
-        description=(
-            "Set the Sentry sampling strategy for traces. If this is a float,"
-            " it will be passed as the traces_sample_rate: https://docs.sentry.io/platforms/python/sampling/#configuring-the-transaction-sample-rate"
-            ' If this is set to "errors", then all transactions during which'
-            " an error occurred will be sent."
-        ),
-        examples=[0, 0.5, "errors"],
     )
 
     slack_alerts: bool = Field(

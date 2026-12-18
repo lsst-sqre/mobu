@@ -16,7 +16,7 @@ from ...asyncio import wait_first
 from ...events import Events
 from ...models.business.base import BusinessData, BusinessOptions
 from ...models.user import AuthenticatedUser
-from ...sentry import capturing_start_span, start_transaction
+from ...sentry import capturing_phase
 
 __all__ = ["Business", "BusinessCommand", "CommonEventAttrs"]
 
@@ -155,11 +155,7 @@ class Business[T: BusinessOptions](metaclass=ABCMeta):
         self.logger.info("Starting up...")
         try:
             try:
-                with start_transaction(
-                    name=f"{self.name} - startup",
-                    op=f"mobu.{self.name}.startup",
-                ):
-                    await self.startup()
+                await self.startup()
             except Exception:
                 # Strictly speaking, this is not an iteration, but unless we
                 # count startup failure as a failed iteration, a business that
@@ -180,11 +176,7 @@ class Business[T: BusinessOptions](metaclass=ABCMeta):
 
             self.logger.info("Shutting down...")
 
-            with start_transaction(
-                name=f"{self.name} - shutdown",
-                op=f"mobu.{self.name}.shutdown",
-            ):
-                await self.shutdown()
+            await self.shutdown()
             await self.close()
         finally:
             # Tell the control channel we've processed the stop command.
@@ -208,7 +200,7 @@ class Business[T: BusinessOptions](metaclass=ABCMeta):
     async def idle(self) -> None:
         """Pause at the end of each business loop."""
         self.logger.info("Idling...")
-        with capturing_start_span(op="idle"):
+        with capturing_phase("idle"):
             await self.pause(self.options.idle_time)
 
     async def error_idle(self) -> None:
